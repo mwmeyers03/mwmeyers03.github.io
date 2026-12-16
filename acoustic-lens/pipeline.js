@@ -192,7 +192,13 @@ class PipelineEditor {
         const ch = canvas.height;
         this._sourceBlock = this._createBlock('SOURCE', 30, ch / 2 - this.BH / 2);
         this._outputBlock = this._createBlock('OUTPUT', cw - 30 - this.BW, ch / 2 - this.BH / 2);
-        this._defaultChain();
+        this.blocks.push(this._sourceBlock, this._outputBlock);
+
+        // Start with an all-pass FIR so the drawing surface works immediately.
+        const fir = this._createBlock('FIR', (cw - this.BW) / 2, (ch - this.BH) / 2);
+        this.blocks.push(fir);
+        this.connections.push({ fromId: this._sourceBlock.id, toId: fir.id },
+                              { fromId: fir.id, toId: this._outputBlock.id });
 
         this._bindEvents();
         this._render();
@@ -215,7 +221,7 @@ class PipelineEditor {
         const cw = this.canvas.width;
         const ch = this.canvas.height;
         const bx = (x !== undefined) ? x : (cw / 2 - this.BW / 2 + (Math.random() - 0.5) * 40);
-        const by = (y !== undefined) ? y : (this.blocks.length % 2 ? 16 : ch-this.BH-16);
+        const by = (y !== undefined) ? y : (ch / 2 - this.BH / 2 + (Math.random() - 0.5) * 40);
         const block = this._createBlock(type, bx, by);
         this.blocks.push(block);
         this._render();
@@ -289,19 +295,13 @@ class PipelineEditor {
         this._sourceBlock.y = ch / 2 - this.BH / 2;
         this._outputBlock.x = cw - 30 - this.BW;
         this._outputBlock.y = ch / 2 - this.BH / 2;
-        this._defaultChain();
+        this.connections = [{ fromId: this._sourceBlock.id, toId: this._outputBlock.id }];
         this._selectedBlock = null;
         this._render();
         this._emitChange();
     }
 
     // ── Private helpers ─────────────────────────────────────────────────────
-
-    _defaultChain() {
-        const fir=this._createBlock('FIR', (this.canvas.width-this.BW)/2, (this.canvas.height-this.BH)/2);
-        this.blocks=[this._sourceBlock, fir, this._outputBlock];
-        this.connections=[{fromId:this._sourceBlock.id,toId:fir.id},{fromId:fir.id,toId:this._outputBlock.id}];
-    }
 
     _createBlock(type, x, y) {
         return {
@@ -394,7 +394,7 @@ class PipelineEditor {
         };
 
         c.addEventListener('pointerdown', (e) => {
-            if (e.button !== 0) return;
+            if (e.button !== 0 || !e.isPrimary) return;
             c.setPointerCapture(e.pointerId);
             const { x, y } = pos(e);
             const port = this._hitPort(x, y);
@@ -418,21 +418,19 @@ class PipelineEditor {
         });
 
         c.addEventListener('pointermove', (e) => {
+            if (!e.isPrimary) return;
             const { x, y } = pos(e);
             this._mousePos   = { x, y };
             this._hoveredPort = this._hitPort(x, y);
             if (this._dragging) {
-                this._dragging.block.x = Math.max(12, Math.min(c.width-this.BW-12,x - this._dragging.ox));
-                this._dragging.block.y = Math.max(10, Math.min(c.height-this.BH-10,y - this._dragging.oy));
+                this._dragging.block.x = Math.max(10,Math.min(c.width-this.BW-10,x-this._dragging.ox));
+                this._dragging.block.y = Math.max(0,Math.min(c.height-this.BH,y-this._dragging.oy));
             }
             this._render();
         });
 
-        c.addEventListener('pointercancel', () => {
-            this._dragging = this._connecting = null;
-            this._render();
-        });
         c.addEventListener('pointerup', (e) => {
+            if (!e.isPrimary) return;
             const { x, y } = pos(e);
             if (this._connecting) {
                 const port = this._hitPort(x, y);
@@ -475,8 +473,8 @@ class PipelineEditor {
             if (conn) this.removeConnection(conn);
         });
 
-        // Prevent context menu eating the event before our handler
-        c.addEventListener('mouseout', () => {
+        c.addEventListener('pointercancel', () => {
+            this._dragging = null;
             if (this._connecting) { this._connecting = null; this._render(); }
         });
     }

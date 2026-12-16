@@ -135,6 +135,7 @@ function showProject(p,fromHash=false){
  <div class="case-grid"><div class="gallery"></div><div class="outline"><p>${p.intro}</p>
  <h4>${p.subtitle}</h4><p>${p.detail}</p></div></div>
  ${p.stats?stats(p.stats):''}
+ <a class="paper-link" href="notes/${p.id}.html"><span><b>Read the technical note</b><small>${p.id==='mixer'?'Compare the reported SNR with the RMS calculations.':'Explore the method, test assumptions and trace the sources.'}</small></span>${icon('arrow')}</a>
  <div id="interactive"></div>
  ${p.credit?'<p class="note">'+p.credit+'</p>':''}
  <h4>Project files &amp; links</h4><div class="documents">${links(p.links)}</div>
@@ -232,7 +233,7 @@ function showLibrary(fromHash=false){
  stopClips();
  if(!fromHash)history.pushState({overlay:true},'','#reports');
  detail.innerHTML=`<div class="case"><span class="kicker">UCF · 2022–2026</span><h2 id="detail-title">Report library</h2>
- <p>Course reports, team presentations and shorter briefs prepared for this portfolio. Each PDF opens in a new tab.</p>
+ <p>Read the original work below or explore the <a class="notes-index" href="notes/index.html">interactive technical notes</a>. The <a class="notes-index" href="notes/engineering-notes.pdf" target="_blank" rel="noopener">35-page companion PDF ↗</a> collects the calculations and follow-up experiments.</p>
  <div class="library-tools"><input type="search" id="query" placeholder="Subject or year" aria-label="Search reports by subject or year"><output id="report-count" for="query"></output></div><div id="docs"></div></div>`;
  const input=$('#query');
  input.oninput=()=>{
@@ -240,7 +241,7 @@ function showLibrary(fromHash=false){
    $('#report-count').value=docs.length+' of '+library.length;
    $('#docs').innerHTML=docs.map(([id,title,year,type])=>{
      let [n,size]=measurements.pdfs[id];
-     return '<a class="library-row" target="_blank" rel="noopener" href="'+asset(id+'.pdf')+'"><span>'+title+'<small>'+year+' · '+type+'</small></span><small>'+n+(n===1?' page':' pages')+'<span class="file-size">'+size+' MB</span></small>'+icon('out')+'</a>'
+     return '<div class="paper-row"><a class="library-row" target="_blank" rel="noopener" href="'+asset(id+'.pdf')+'"><span>'+title+'<small>'+year+' · '+type+'</small></span><small>'+n+(n===1?' page':' pages')+'<span class="file-size">'+size+' MB</span></small>'+icon('out')+'</a><a class="notes-index" href="notes/'+noteIndex[id]+'.html" aria-label="Read technical note for '+title+'">Read note →</a></div>'
    }).join('')||'<p>No documents match that search.</p>'
  };input.oninput();
  if(!dialog.open)dialog.showModal();dialog.scrollTop=0;

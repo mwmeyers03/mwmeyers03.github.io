@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zero bit errors can be a small sample · Michael Meyers</title>
+<meta name="description" content="A seeded sweep recorded zero errors at 9 dB and one at 10 dB. A simple probability calculation shows why the cleaner channel can still produce the worse count.">
+<link rel="canonical" href="https://mwmeyers03.github.io/notes/qpsk.html">
+<link rel="icon" href="../assets/mm.svg" type="image/svg+xml">
+<link rel="stylesheet" href="notes.css">
+</head><body data-note="qpsk">
+<header><div><a class="home" href="../index.html"><img src="../assets/mm.svg" alt="" width="42" height="24">Michael Meyers</a>
+<nav><a href="index.html">All notes</a><a href="../index.html#reports">Reports</a></nav></div></header>
+<main>
+<div class="top">
+<div class="kicker">Note 07 <i>/</i> QPSK Transceiver</div>
+<h1>Zero bit errors can be a small sample</h1>
+<p class="deck">A seeded sweep recorded zero errors at 9 dB and one at 10 dB. A simple probability calculation shows why the cleaner channel can still produce the worse count.</p>
+<div class="row"><a href="../index.html#project-qpsk">Open project ↗</a><a href="#sources">Sources ↓</a><button id="print">Print / PDF</button></div>
+</div>
+<div class="spread">
+<section><h2>Following the symbols</h2><p>The transmitter forms a complex symbol from each pair of bits, normalizes its energy and inserts seven zero samples between symbols. A 101-tap root-raised-cosine filter shapes each pulse. The receiver uses the same symmetric coefficients before deciding each sign independently. <a class="ref" href="../assets/evidence/qpsk-reproduction.py" aria-label="Source 1 · Download the NumPy reproduction">[1]</a></p><p>At eight samples per symbol, each symmetric filter contributes a delay of 50 samples. The receiver therefore starts at sample 100 and advances by eight. A noiseless assertion verifies the entire transmitted sequence before the noise sweep starts. The reproduction fixes the bit seed at 42 and channel seed at 2026. <a class="ref" href="../assets/evidence/qpsk-reproduction.py" aria-label="Source 1 · Download the NumPy reproduction">[1]</a></p>
+<h2>How often should zero occur?</h2><p>For n independent Bernoulli errors of probability p, the chance that all decisions are correct is (1 − p)ⁿ. Using the ideal coherent QPSK reference in the script, 20,000 bits at 9 dB yield about 0.673 expected errors and a 51% chance of seeing none. At 10 dB the expected count is only 0.0774. <a class="ref" href="../assets/evidence/qpsk.csv" aria-label="Source 2 · All eleven measured rates and ideal references">[2]</a></p><p>Solving (1 − p)ⁿ = 0.05 after zero errors gives a one-sided 95% upper bound of about 0.000150 for 20,000 trials. The independence assumption belongs to the reference calculation. Finite filters and timing errors can change the distribution.</p>
+<h2>Next experiment</h2><p>Preselect a bit budget for each level before simulating. Repeat with independent channel seeds and report the full count, tested bits and an interval even when no error appears. Then introduce a fractional timing offset.</p>
+</section>
+<aside>
+<div class="panel">
+<div class="kicker">Binomial reference · independent bits</div><h2>How likely is a clean run?</h2>
+<p class="hint">The ideal rates come from the saved sweep. Change the bit count to see how much evidence a clean run provides.</p>
+<div id="controls"></div>
+<noscript>The numerical controls need JavaScript. The derivation and sources remain available.</noscript>
+<div id="legend"></div><div id="diagram"></div><div id="results" aria-live="polite"></div>
+<div class="equation">P(zero errors) = (1 − p)ⁿ</div>
+<div class="row"><button id="reset">Reset</button><button id="save">Export chart CSV ↓</button></div>
+<details><summary>Inspect numerical values</summary><div id="values" tabindex="0"></div></details>
+</div>
+</aside>
+</div>
+<div class="end"><figure><a href="../assets/evidence/qpsk.png"><img src="../assets/evidence/qpsk.png" alt="Matched-filter output and bit error rates from the seeded reproduction. The original implementation is linked below." loading="lazy"></a><figcaption>Matched-filter output and bit error rates from the seeded reproduction. The original implementation is linked below.</figcaption></figure>
+<section id="sources"><h2>Sources</h2><ol><li><a href="../assets/evidence/qpsk-reproduction.py">Download the NumPy reproduction <b>↗</b></a></li>
+<li><a href="../assets/evidence/qpsk.csv">All eleven measured rates and ideal references <b>↗</b></a></li>
+<li><a href="https://github.com/mwmeyers03/QPSK-Baseband-Transceiver-Sim">Original QPSK repository <b>↗</b></a></li></ol>
+<p class="fine">This portfolio note adds analysis and an interactive example to the cited work. Page numbers refer to the linked PDFs. The proposed experiment has not been run. Developed with Codex.</p></section></div>
+<footer><a href="index.html">← All 17 notes</a><a href="filter.html">Next · RLC Filter Bench Test →</a></footer>
+</main>
+<script>const source=[0.07864960352514255,0.05628195197654146,0.03750612835892598,0.02287840756108532,0.012500818040737556,0.0059538671477786615,0.0023882907809328075,0.0007726748153784444,0.00019090777407599314,3.362722841961749e-05,3.872108215522038e-06];</script>
+<script src="instruments.js"></script>
+</body></html>

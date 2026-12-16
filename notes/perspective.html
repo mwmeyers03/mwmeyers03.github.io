@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Why a round floor medallion got flatter first · Michael Meyers</title>
+<meta name="description" content="Correcting perspective in two steps gave an intermediate shape that looked worse. The untouched circle supplied a geometric test of the final result.">
+<link rel="canonical" href="https://mwmeyers03.github.io/notes/perspective.html">
+<link rel="icon" href="../assets/mm.svg" type="image/svg+xml">
+<link rel="stylesheet" href="notes.css">
+</head><body data-note="perspective">
+<header><div><a class="home" href="../index.html"><img src="../assets/mm.svg" alt="" width="42" height="24">Michael Meyers</a>
+<nav><a href="index.html">All notes</a><a href="../index.html#reports">Reports</a></nav></div></header>
+<main>
+<div class="top">
+<div class="kicker">Note 10 <i>/</i> Perspective Correction</div>
+<h1>Why a round floor medallion got flatter first</h1>
+<p class="deck">Correcting perspective in two steps gave an intermediate shape that looked worse. The untouched circle supplied a geometric test of the final result.</p>
+<div class="row"><a href="../index.html#project-perspective">Open project ↗</a><a href="#sources">Sources ↓</a><button id="print">Print / PDF</button></div>
+</div>
+<div class="spread">
+<section><h2>Two kinds of distortion</h2><p>I intersected two pairs of parallel floor lines to recover vanishing points. Their cross product gives the image of the plane’s line at infinity. Sending that line back to infinity restores parallelism but leaves unknown shear and unequal scale. The medallion’s apparent axis ratio rose from 1.762 to 4.649 at this stage. <a class="ref" href="../assets/evidence/rectification.pdf#page=7" aria-label="Source 1 · Student Union · Figure 2, p. 7">[1]</a></p><p>The metric step used independent perpendicular directions from the square tiles. Two adjacent corners of the same square give redundant constraints after the affine step. A corner and the crossing diagonals add distinct information. Solving the resulting two equations for a symmetric 2 × 2 matrix up to scale lets us undo the residual distortion. <a class="ref" href="../assets/evidence/rectification.pdf#page=2" aria-label="Source 2 · Affine and metric equations · p. 2">[2]</a></p>
+<h2>Holding the circle out of the fit</h2><p>The final medallion ratio was 1.006. I then tested a square pizza, using crust directions to estimate geometry and the round tray for validation. Its ratio went from 1.330 to 3.545 to 1.023. The method assumes a plane, so people standing above the floor and objects raised off the tray can still stretch. <a class="ref" href="../assets/evidence/rectification.pdf#page=9" aria-label="Source 3 · Pizza photograph · Figure 4, p. 9">[3]</a></p><p>In a separate conic fit, choosing five points around only a quarter of the tray pushed its ratio to 2.840. The unobserved arc is weakly constrained. The coordinate-noise study also shows how much the scene matters. At 4 px noise, median affine check error reached 1.222° for the desk and just 0.446° for the floor. <a class="ref" href="../assets/evidence/rectification.pdf#page=11" aria-label="Source 4 · Conic stability and Table 3 · pp. 10–12">[4]</a></p>
+<h2>Next experiment</h2><p>Vary the angular span of the five fitting points while holding coordinate noise fixed. Score the untouched arc and the independent check angles. Separate poor point coverage from noisy clicking.</p>
+</section>
+<aside>
+<div class="panel">
+<div class="kicker">Published medians · 100 trials per level</div><h2>How sensitive are the constraints?</h2>
+<p class="hint">Select a scene to compare its largest angular check error after each step. Each marker is one tested noise setting.</p>
+<div id="controls"></div>
+<noscript>The numerical controls need JavaScript. The derivation and sources remain available.</noscript>
+<div id="legend"></div><div id="diagram"></div><div id="results" aria-live="polite"></div>
+<div class="equation">Vanishing line = (ℓ₁ × ℓ₂) × (ℓ₃ × ℓ₄)</div>
+<div class="row"><button id="reset">Reset</button><button id="save">Export chart CSV ↓</button></div>
+<details><summary>Inspect numerical values</summary><div id="values" tabindex="0"></div></details>
+</div>
+</aside>
+</div>
+<div class="end"><figure><a href="../assets/evidence/ucf-metric.png"><img src="../assets/evidence/ucf-metric.png" alt="Metric recovery of the UCF Student Union floor. The medallion was held out while estimating the transform." loading="lazy"></a><figcaption>Metric recovery of the UCF Student Union floor. The medallion was held out while estimating the transform.</figcaption></figure>
+<section id="sources"><h2>Sources</h2><ol><li><a href="../assets/evidence/rectification.pdf#page=7">Student Union · Figure 2, p. 7 <b>↗</b></a></li>
+<li><a href="../assets/evidence/rectification.pdf#page=2">Affine and metric equations · p. 2 <b>↗</b></a></li>
+<li><a href="../assets/evidence/rectification.pdf#page=9">Pizza photograph · Figure 4, p. 9 <b>↗</b></a></li>
+<li><a href="../assets/evidence/rectification.pdf#page=11">Conic stability and Table 3 · pp. 10–12 <b>↗</b></a></li></ol>
+<p class="fine">This portfolio note adds analysis and an interactive example to the cited work. Page numbers refer to the linked PDFs. The proposed experiment has not been run. Developed with Codex.</p></section></div>
+<footer><a href="index.html">← All 17 notes</a><a href="msp430.html">Next · MSP430 Peripherals →</a></footer>
+</main>
+<script>const source=[[[0.172,0.433,0.631,1.222],[0.61,0.756,1.119,2.305]],[[0.432,0.435,0.443,0.446],[0.948,0.991,1.111,1.665]],[[3.246,3.258,3.282,3.029],[1.758,1.78,1.739,1.795]],[[1.055,1.056,1.096,1.141],[2.186,2.246,2.49,2.543]]];</script>
+<script src="instruments.js"></script>
+</body></html>

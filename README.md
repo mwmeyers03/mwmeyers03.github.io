@@ -20,6 +20,8 @@ The AcousticLens studio works with an included sample. Live microphone input req
 
 ## Maintenance
 
+The [technical notes](notes/index.html) pair all twelve case studies and the sixteen original reports, extracts, slides and briefs with seventeen follow-up analyses. Each article is static HTML with its own references. Browser calculations live in `notes/instruments.js`. The chart export reflects the selected settings. The printable layout keeps the current figure. Update `notes-map.js` when changing the report-to-article links. The [mixer audit](notes/mixer.html) preserves the reported SNR column and independently recomputes the ratios from Table 9.2.
+
 - Edit the profile and timeline in `index.html`. Edit project and library metadata in `projects.js`.
 - The viewer in `board.js` reads `pcb-data.js`. Project visualizations in `portfolio.js` use `records.js` and `assets/evidence/`.
 - Keep the public résumé, preview image and metadata URLs up to date when changing hosts.

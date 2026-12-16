@@ -94,6 +94,20 @@ dialog{max-width:1100px;width:min(1040px,94vw);max-height:91dvh;border-radius:14
 .library-row span small{display:block;margin-top:4px}
 .file-size::before{content:" · "}
 .library-row svg{width:17px;color:var(--accent);margin-left:10px}
+.paper-row{display:flex;align-items:center;gap:26px;border-top:1px solid var(--line)}
+.paper-row .library-row{flex:1;min-width:0;border:0}
+.paper-row .notes-index{font-size:13px;white-space:nowrap}
+.notes-index,.paper-link b,.paper-link svg{color:var(--accent)}
+.notes-index:hover{text-decoration:underline;text-underline-offset:4px}
+.paper-link{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:24px 0;padding:15px 18px;background:#0c2026;border:1px solid #21454c;border-radius:10px}
+.paper-link:hover{border-color:var(--accent)}.paper-link b{font-size:15px;font-weight:550}
+.paper-link small{display:block;color:#b5c4d2;font-size:13px;line-height:1.45;margin-top:3px}
+@media(max-width:740px){
+ .paper-row{display:block;padding-bottom:12px}
+ .paper-row .library-row{padding-bottom:6px}
+ .paper-row .notes-index{font-size:12px}
+ .project-actions #more{flex-basis:100%}
+}
 @media(max-width:900px){
  .mast nav{margin-left:0}
  .case-grid{gap:18px;grid-template-columns:1fr 1fr}

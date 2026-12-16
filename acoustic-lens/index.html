@@ -342,39 +342,34 @@
     /* ── Recording indicator ─────────────────────────────────────────────── */
     @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
     .recording-dot { display: inline-block; animation: blink 1s infinite; color: var(--red); }
-    :root {--accent:#54e6d4; --bg0:#080c10; --bg1:#10161c;}
-    header a {color:#c7d4dd;display:inline-block;margin-bottom:12px;text-decoration:none;font-size:14px}
-    header a:hover {color:var(--accent)}
-    #sample {background:var(--accent);color:#071319;font-weight:bold}
-    @media(max-width:660px){
-      body {padding:10px}
-      .panel {padding:10px}
-      .panel-title {overflow-wrap:anywhere}
-      #block-params-modal {min-width:0;padding:12px}
-      .param-row {grid-template-columns:75px 1fr 55px 26px}
-      .param-row input {min-width:0}
-      .ctrl-sep {display:none}
-      .metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
-      button {white-space:normal}
-    }
-  </style>
+      .panel-title,.controls,.viz-controls{flex-wrap:wrap;gap:8px}
+    #btn-reference{border-color:var(--cyan);color:var(--cyan)}
+    #filter-info{color:var(--cyan)}
+    @media(max-width:620px){.metrics{grid-template-columns:1fr 1fr} .panel{padding:12px} body{padding:10px} #block-params-modal{min-width:0;width:94vw} .metric-value{font-size:1rem}}
+  :root {--accent:#54e6d4;--bg0:#080c10;--bg1:#10161c}
+ header a {color:#c7d4dd;display:inline-block;margin-bottom:12px;text-decoration:none;font-size:14px}
+ header a:hover {color:var(--accent)}
+ #btn-reference {background:var(--accent);color:#071319;font-weight:bold}
+ @media(max-width:660px){.panel-title{overflow-wrap:anywhere}.param-row{grid-template-columns:75px 1fr 55px 26px}.param-row input{min-width:0}.ctrl-sep{display:none}button{white-space:normal}}
+ </style>
 </head>
 <body>
 
 <!-- ── Header ─────────────────────────────────────────────────────────────── -->
 <header>
-  <a href="../index.html#projects">← Michael Meyers / Projects</a>
-  <h1>AcousticLens — Real-Time DSP Studio</h1>
-  <p>Play the sample or load a file. Draw a curve in the FIR filter designer and watch the spectrogram change. Audio stays in this browser.</p>
+ <a href="../index.html#projects">← Michael Meyers / Projects</a>
+ <h1>AcousticLens — Real-Time DSP Studio</h1>
+ <p>Play the two test tones. Switch between low-pass and high-pass filters, then export the spectrum or design your own response. Audio stays in this browser.</p>
 </header>
 
 <!-- ── Audio Source ────────────────────────────────────────────────────────── -->
 <div class="panel">
   <div class="panel-title">Audio Source</div>
   <div class="controls">
-    <button id="sample">▶ Play sample</button>
+    <button id="btn-reference">▶ Play test tones</button>
     <button id="btn-start-mic">🎤&nbsp; Start Mic</button>
     <button id="btn-stop-mic" disabled>■&nbsp; Stop Mic</button>
+    <label><input type="checkbox" id="monitor"> Monitor mic (headphones)</label>
     <span class="ctrl-sep"></span>
     <button id="btn-load-file">📁&nbsp; Load File…</button>
     <input type="file" id="file-input" accept="audio/*" hidden>
@@ -485,20 +480,24 @@
   <canvas id="fir-canvas" width="1024" height="180"
           aria-label="FIR filter designer — draw the desired frequency response"></canvas>
   <div class="controls" style="margin-top:7px;">
+    <button data-fir="low">1 kHz low-pass</button>
+    <button data-fir="high">1 kHz high-pass</button>
+    <button id="save-fir">Export taps CSV</button>
     <button id="btn-apply-fir">⚙&nbsp; Apply FIR</button>
     <button id="btn-reset-fir">↺&nbsp; Reset All-Pass</button>
   </div>
   <p class="fir-hint">
-    Draw the desired magnitude response. Applied via IFFT (frequency-sampling method, IEEE&nbsp;1188-1996)
-    into the FIR block in the signal chain.
+    Compare the 440 Hz and 4 kHz test tones through the two filters. Draw a custom gain curve to change the response in every connected FIR block.
+    <br><span id="filter-info">Before playback, the editor assumes 44,100 Hz. Starting audio selects the device rate.</span>
   </p>
 </div>
 
 <!-- ── Phase 3: Analysis Metrics ─────────────────────────────────────────────── -->
 <div class="panel">
   <div class="panel-title">
-    Standards-Compliant Analysis
-    <span>A-weighting: IEC&nbsp;61672-1:2013 &nbsp;·&nbsp; SNR/ENOB: IEEE&nbsp;Std&nbsp;1241-2010</span>
+    Output measurements
+    <span>Unweighted · peak and frame RMS · no calibration</span>
+    <button id="save-spectrum" disabled>Export last spectrum CSV</button>
   </div>
   <div class="metrics">
     <div class="metric-card">
@@ -506,12 +505,12 @@
       <div class="metric-value" id="peak-freq-value">— Hz</div>
     </div>
     <div class="metric-card">
-      <div class="metric-label">SNR (IEEE&nbsp;1241)</div>
-      <div class="metric-value" id="snr-value">— dB</div>
+      <div class="metric-label">Peak bin amplitude</div>
+      <div class="metric-value" id="bin-value">—</div>
     </div>
     <div class="metric-card">
-      <div class="metric-label">ENOB (IEEE&nbsp;1241)</div>
-      <div class="metric-value" id="enob-value">— bits</div>
+      <div class="metric-label">Frame RMS</div>
+      <div class="metric-value" id="rms-value">—</div>
     </div>
     <div class="metric-card">
       <div class="metric-label">Sample Rate (f<sub>s</sub>)</div>
@@ -523,7 +522,6 @@
 <!-- ── Footer ──────────────────────────────────────────────────────────────── -->
 <footer>
   AcousticLens &nbsp;·&nbsp; No external DSP libraries &nbsp;·&nbsp; Vanilla JS &nbsp;·&nbsp; Web Audio API<br>
-  References: IEEE Std 1241-2010 &nbsp;·&nbsp; IEC 61672-1:2013 &nbsp;·&nbsp; ISO 226:2023 &nbsp;·&nbsp;
   Harris 1978 (Proc. IEEE) &nbsp;·&nbsp; Cooley &amp; Tukey 1965 &nbsp;·&nbsp; Shannon 1949
 </footer>
 
@@ -534,26 +532,6 @@
 <script src="app.js"></script>
 <script>
   document.addEventListener('DOMContentLoaded', onPageLoad);
-  document.querySelector('#sample').onclick = async function () {
-    try {
-      if (!audioCtx) initAudioContext();
-      await audioCtx.resume();
-      const rate=audioCtx.sampleRate;
-      audioBuffer=audioCtx.createBuffer(1,rate*12,rate);
-      const wave=audioBuffer.getChannelData(0);
-      const sequence=[220,329.63,440,659.25,493.88,329.63,293.66,392,196,293.66,392,587.33,440,293.66,246.94,329.63];
-      for(let i=0;i<wave.length;i++){
-        const time=i/rate, note=Math.floor(time/.375), t=time-.375*note;
-        const a=2*Math.PI*sequence[note%16]*t;
-        wave[i]=.18*(Math.sin(a)+.45*Math.sin(2*a)+.21*Math.sin(5*a)+.12*Math.sin(9*a))
-          *Math.min(1,t*180,(.375-t)*100)*Math.exp(-5*t);
-      }
-      document.getElementById('file-info').textContent='Synthesized arpeggio · 12 s';
-      const play=document.getElementById('btn-play-file');
-      play.disabled=false;
-      play.click();
-    } catch(err) { _setStatus('Unable to start audio. Check browser audio settings.','#f44336'); }
-  };
 </script>
 
 </body>
