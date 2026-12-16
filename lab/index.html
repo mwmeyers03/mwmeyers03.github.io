@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How much echo can 50 ms reveal? · Signal lab</title>
+<link rel="stylesheet" href="../style.css"><link rel="icon" href="../assets/mm.svg" type="image/svg+xml">
+<style>
+main{max-width:820px;width:88vw;margin:48px auto 100px}h1{font-size:clamp(42px,6vw,74px);line-height:1.04;letter-spacing:-.055em}
+h2{font-size:31px;margin:42px 0 13px}p{margin:16px 0;color:#c0cdd7;line-height:1.78}a{color:var(--accent);text-underline-offset:4px}a:hover{text-decoration:underline}
+header{padding:16px 6vw;font-size:14px;display:flex;justify-content:space-between}small{color:#95a8b5}code{font-family:Mono,monospace;color:#f2f6fa}
+.equations,.table{overflow:auto;background:#101a21;border:1px solid #243340;border-radius:9px}.equations{padding:17px 22px;font-size:15px;line-height:2}
+table{width:100%;border-collapse:collapse;text-align:right;font:var(--mono);font-size:14px}td,th{padding:11px 15px;border-bottom:1px solid var(--line)}
+th{font:500 13px Inter;white-space:nowrap}td:last-child{color:var(--accent)}tr:first-child td:last-child{color:#ffb36a}
+.actions{flex-wrap:wrap}.actions .button{height:44px;font-size:13px}summary{cursor:pointer;color:var(--accent)}
+@media print{header,.actions{display:none}body,p,small,code,.equations,td:last-child{color:#121b23!important;background:white}main{margin:12px auto}h1{font-size:36px}.table{background:white}a{color:#06665c}h2{break-after:avoid}table{break-inside:avoid}}
+</style></head>
+<body><header><a href="../index.html#lab">← Signal lab</a><a href="../index.html#project-room">UCF project ↗</a></header>
+<main>
+<div class="eyebrow"><span></span>Signal processing · Technical note</div>
+<h1>How much echo can 50 ms reveal?</h1>
+<small>Exploratory analysis developed with Codex for this portfolio. Separate from the UCF coursework. No claim of research priority or peer review.</small>
+<p><strong>A short recording can hide a long tail.</strong> Here are two stable feedback filters with exactly the same first 800 samples at 16 kHz. One loses 60 dB in about 0.299 s and the other in 1.857 s. A model that sees only the shared samples has no way to know which filter produced them.</p>
+<p>Predicting the rest of a room response from only its start is an active research problem. <a href="https://doi.org/10.1186/s13636-024-00383-1">Deep room impulse response completion</a> studies completion from the first 50 ms. This experiment asks what can be guaranteed with no room metadata or learned prior. It uses a <a href="https://www.dsprelated.com/freebooks/pasp/Feedback_Comb_Filters.html">feedback comb</a> with a single echo path. It does not model a diffuse room or evaluate the UCF network.</p>
+<h2>1. A pair with identical openings</h2>
+<p>Let <i>b</i> be any nonzero pulse of at most 800 samples. Send it through a loop with a 960-sample delay and positive amplitude gain <i>g</i> between 0.25 and 0.80. The round-trip time <i>D</i> is 0.060 s. Each repeat is a scaled copy of the first.</p>
+<div class="equations"><code>h<sub>g</sub>[n] = c ∑<sub>k≥0</sub> g<sup>k</sup> b[n − 960k]<br>c = (1 − 0.80) / ∑<sub>n</sub> |b[n]|</code></div>
+<p>Every response is causal and absolutely summable. Its absolute sum is at most one because the geometric series sums to 1/(1 − g). Before sample 960 only the first pulse can contribute, so all gains give exactly the same observation. The listening demo uses a common playback gain for audibility.</p>
+<p>Define the decay time by the straight line through the repeat-envelope levels in decibels. This definition avoids rounding to an integer number of echoes. Each repeat changes the level by 20 log₁₀(g) dB, giving</p>
+<div class="equations"><code>T(g) = −3D / log₁₀(g).<br>T(0.25) ≈ 0.298974 s<br>T(0.80) ≈ 1.857393 s</code></div>
+<h2>2. A sharp worst-case bound</h2>
+<p>Any head-only estimator must return the same value <i>t</i> for both endpoints. By the triangle inequality, the sum of its two absolute errors is at least the separation of the endpoints. The larger error must therefore be at least half the separation.</p>
+<div class="equations"><code>max(|t − T₁|, |t − T₂|) ≥ |T₂ − T₁| / 2<br>Minimum worst-case error ≈ 0.779210 s</code></div>
+<p>The constant midpoint estimate of 1.078183 s attains this bound. Because T increases continuously with g, every intermediate gain lies inside the same interval. This proves the exact minimax absolute error for this family. A learned prior could favor common cases and improve average performance. It cannot distinguish the two endpoints from these samples alone.</p>
+<h2>3. Measure one more repeat</h2>
+<p>With known delay, extend the observation to 110 ms. Take 800 samples at the beginning and another 800 starting at 60 ms. In the noiseless case the second vector <i>y</i> equals <i>g x</i>, so their dot product divided by the first vector’s energy recovers the gain exactly.</p>
+<p>Ordinary least squares (OLS) treats <i>x</i> as exact. Noise in the first window biases the estimate toward zero. When both windows have independent white noise of equal variance, total least squares (TLS) fits a line by minimizing perpendicular distances. Its direction is the leading eigenvector of the two-column Gram matrix.</p>
+<div class="equations"><code>θ = ½ atan2(2 xᵀy, xᵀx − yᵀy)<br>ĝ = tan(θ)</code></div>
+<p>The implementation restricts the result to the stated gain interval. For a negative correlation the best admissible direction is at an endpoint, so the script compares the projected energies at both boundaries. Knowing the delay, the gain interval and the equal-noise assumption all help the estimator.</p>
+<h2>4. Test under noise</h2>
+<p>One deterministic sparse-peak pulse, 12 equally spaced gains, 512 independent trials per gain, seven noise settings and a fixed seed give 43,008 trials. SNR refers to the clean first pulse’s mean square divided by the noise variance. These are mean absolute errors in milliseconds, averaged equally across gains.</p>
+<div class="table"><table><thead><tr><th>Head SNR</th><th>Midpoint · 50 ms</th><th>OLS · 110 ms</th><th>TLS · 110 ms</th></tr></thead><tbody>
+<tr><td>−10 dB</td><td>487.9</td><td>495.5</td><td>495.4</td></tr>
+<tr><td>−5 dB</td><td>487.9</td><td>495.5</td><td>240.6</td></tr>
+<tr><td>0 dB</td><td>487.9</td><td>451.4</td><td>108.7</td></tr>
+<tr><td>5 dB</td><td>487.9</td><td>302.5</td><td>54.0</td></tr>
+<tr><td>10 dB</td><td>487.9</td><td>147.4</td><td>28.6</td></tr>
+<tr><td>20 dB</td><td>487.9</td><td>19.8</td><td>8.8</td></tr>
+<tr><td>30 dB</td><td>487.9</td><td>3.4</td><td>2.8</td></tr>
+</tbody></table></div>
+<p>The most useful failure is at −10 dB. Both estimators using the repeat did slightly worse on average than the constant midpoint. At 0 dB, TLS reduced the error from 451.4 ms for OLS to 108.7 ms using the same observations. The head-only column is a minimax baseline, not the optimum for this discrete average-error test.</p>
+<h2>5. What remains open</h2>
+<p>The <a href="https://github.com/mwmeyers03/echo-identifiability">full study on GitHub</a> extends this example to unknown delays and tests how often a single-echo model rejects a second arrival. It includes 14,336 additional trials, confidence sets and machine-checked algebra. Measured rooms with frequency-dependent and overlapping reflections remain an open test.</p>
+<div class="actions"><a class="button fill" href="reproduce.py" download>Download Python script</a><a class="button" href="benchmark.csv" download>All 84 settings · CSV</a></div>
+<p><small>Run <code>python reproduce.py</code> with NumPy installed to reproduce the default case. The script verifies the equal prefix, stability bound and noiseless recovery, then writes benchmark.csv beside itself. Seed 20261215.</small></p>
+</main></body></html>

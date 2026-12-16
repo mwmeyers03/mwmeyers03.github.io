@@ -1,0 +1,82 @@
+.exhibit{position:absolute;inset:1% -3% 6% 42%;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0}
+.exhibit .signal,.pcb,.assembly,.pcb-view{position:relative;inset:auto;min-width:0;min-height:0}
+.exhibit .signal{grid-template-rows:1fr auto;align-self:stretch;margin-bottom:14px}
+.exhibit .signal .field canvas{height:102%;top:0}
+.pcb,.assembly,.pcb-view{height:100%}
+.pcb{isolation:isolate;--tint:#54e6d4}
+.pcb-view{background:radial-gradient(ellipse,#0f655e38 0,transparent 69%);user-select:none}
+#circuit,#ports,.still{position:absolute;width:100%;height:100%;inset:0;display:block}
+#circuit{cursor:grab;touch-action:pan-y;outline-offset:-5px}
+#circuit:active{cursor:grabbing}
+#ports{pointer-events:none}
+.port{position:absolute;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);pointer-events:auto;border-radius:9px;touch-action:pan-y;min-height:28px;min-width:30px;color:#fff}
+.port:focus-visible{outline:2px solid var(--accent)}
+#tip{background:#08151af5;min-width:max-content;border:1px solid #38615f;box-shadow:0 6px 28px #0009;color:white;font-size:13px;padding:8px 12px;position:absolute;border-radius:6px;transform:translate(-50%,-100%);pointer-events:none;z-index:2}
+#tip b,.board-inventory button b{font:var(--mono);color:var(--accent);margin-right:10px}
+.board-note,.view-tools,.view-tools div,.view-tools button,.board-head,.inspector-tools{display:flex;align-items:center;justify-content:center}
+.board-note{font:var(--mono);letter-spacing:.025em;color:#b5c5ce;gap:10px;position:absolute;bottom:2.2%;left:0;right:0;font-size:11px;pointer-events:none}
+.bulb{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 9px #49e3b2}
+.view-tools{gap:12px;margin-top:9px}
+.view-tools div{border-radius:8px;background:#111a20c2;padding:3px;gap:2px;border:1px solid #ffffff1a}
+.view-tools button,.inspector-tools button{font-size:12px;line-height:1;font-weight:550;gap:8px;color:#aebbc6;border-radius:5px;padding:0 14px;height:32px;border:1px solid transparent}
+.view-tools button:hover,.inspector-tools button:hover{color:white;background:#1a252c}
+.view-tools button[aria-pressed=true],.inspector-tools button[aria-pressed=true]{color:var(--accent);background:#10312f;border-color:#22514e}
+#motion,#inspect,.inspector-tools button,#leave{border-radius:7px;height:40px;border:1px solid #313c47}
+#motion,#leave{width:40px;padding:0}
+#inspect{color:#dce4ea}
+#motion:hover,#inspect:hover,#leave:hover{color:var(--accent);border-color:#2f938a}
+.board-inventory,.board-head,.inspector-tools{display:none}
+body:has(.pcb.wide){overflow:hidden}
+.pcb.wide{position:fixed;inset:0;z-index:9;background:radial-gradient(ellipse at 30% 50%,#11232c,#080c10 65%);height:100dvh;display:flex;flex-direction:column;overflow:auto}
+.wide .board-head{display:flex;justify-content:space-between;padding:14px max(4vw,24px);border-bottom:1px solid var(--line)}
+.board-id{text-transform:uppercase;font:var(--mono);letter-spacing:.14em;color:var(--accent)}
+.board-id em{color:var(--sub);margin:0 10px}
+.wide .assembly{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,29%,480px);height:auto;flex:1;min-height:500px}
+.wide .pcb-view{background-image:radial-gradient(#7799bb35 1px,transparent 1px);background-size:26px 26px;overflow:hidden}
+.wide .board-inventory{display:flex;flex-direction:column;justify-content:center;border-left:1px solid var(--line);padding:28px clamp(20px,2.6vw,46px);background:#0c1118}
+.board-inventory h2{font-size:34px;margin:10px 0 12px}
+.board-inventory p{color:var(--sub);font-size:14px}
+#parts{margin-top:24px}
+#parts button{display:flex;align-items:center;width:100%;padding:14px 0;font-size:14px;text-align:left;border-top:1px solid var(--line)}
+#parts button b{margin-right:17px}
+#parts button svg{margin-left:auto;color:var(--sub);width:16px}
+#parts button.active,#parts button:hover{color:var(--accent)}
+.board-inventory .concept{font-size:11px;color:#869ba8;margin-top:18px}
+.wide .board-note{display:none}
+.wide .inspector-tools{display:flex;gap:8px;padding:14px 10px;border-top:1px solid var(--line);flex-wrap:wrap}
+.wide #circuit,.wide .port{touch-action:none}
+#less,#plus{font-size:19px}
+.still{object-fit:contain;pointer-events:none}
+.flat #circuit,.flat .inspector-tools{display:none}
+@media(min-width:741px) and (max-width:1100px){.exhibit{left:45%;right:-4%}.board-note{bottom:5%}.view-tools{gap:6px}.view-tools button{padding:0 10px}.mast nav{gap:2vw;margin-left:0}}
+@media(min-width:741px) and (max-width:900px){.exhibit{left:49%}.view-tools button{font-size:11px;padding:0 8px;gap:5px}.board-note{bottom:11%}.view-tools{margin-top:-15px}.mast nav{gap:1.7vw}.mast .links .social{display:none}}
+@media(max-width:850px){
+ .wide .assembly{display:flex;flex-direction:column;min-height:0;flex:none}
+ .wide .pcb-view{height:clamp(255px,45vh,500px);flex:none}
+ .wide .board-inventory{display:block;border-left:none;padding:22px 6vw}
+ .wide .board-inventory h2{font-size:26px;margin:5px 0}.board-inventory p{font-size:13px}
+ .wide .board-head,.wide .inspector-tools{position:sticky;top:0;background:#091018fc;z-index:3;padding:10px 5vw}
+ .wide .inspector-tools{top:auto;bottom:0;padding:10px 4px;gap:6px;margin-top:auto}
+ .inspector-tools button{padding:0 10px;font-size:11px}
+ .wide .board-head{padding:8px 5vw}
+ #parts{margin-top:16px}#parts button{padding:11px 0}
+}
+@media(max-width:740px){
+ .exhibit{position:relative;inset:auto;margin:13px -5vw 4px;grid-template-rows:clamp(242px,72vw,386px) auto}
+ .exhibit .signal{width:100%;margin:0}
+ .view-tools{gap:6px;margin-top:8px}
+ .view-tools button{font-size:11px;padding:0 10px;gap:5px}
+ .board-note{font-size:10px;bottom:1%}
+ .exhibit .signal .field canvas{width:106%;left:-3%}
+}
+@media(max-width:370px){.view-tools button{padding:0 7px}.view-tools button svg{width:12px}#motion{width:32px}.inspector-tools button{padding:0 7px}}
+
+.board-inventory label{font-size:12px;color:#acb8c3;margin:19px 0 6px;display:block}
+.board-inventory select{border:1px solid #36444e;color:#fff;background:#151e27;font:var(--mono);padding:11px 7px;border-radius:6px;width:100%}
+.board-inventory #connection,.board-inventory #component-info{font-size:12px;margin-top:6px}
+.board-inventory #endpoints{font:var(--mono);margin:7px 0 20px;color:var(--accent);max-height:70px;overflow:auto}
+.board-inventory .concept a{color:var(--accent)}
+.pcbfacts{display:flex;gap:15px;margin:17px 0 5px;color:var(--accent);font:var(--mono)}
+.wide .board-inventory{overflow:auto;justify-content:safe center}
+#circuit,.still{filter:drop-shadow(0 19px 17px #0007)}
+@media(max-width:740px){.board-id{font-size:10px}.inspector-tools button{padding:0 7px}}
