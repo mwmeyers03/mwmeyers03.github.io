@@ -160,3 +160,21 @@ dialog{max-width:1100px;width:min(1040px,94vw);max-height:91dvh;border-radius:14
 @media(max-width:800px){#lab{grid-template-columns:1fr}.lab-info p{max-width:none}.lab-info h2 br{display:none}.lab-info h2 br:after{content:" "}.lab-info small{max-width:none}}
 @media(max-width:440px){.lab-info h2 br{display:block}.lab-console{padding:13px}.console-head{flex-wrap:wrap}.lab-controls{gap:12px}.hear{gap:7px}.hear button{padding:0 5px;font-size:10px}.lab-controls label,.lab-controls output{font-size:11px}}
 
+
+#finder{display:grid;place-items:center;color:#c6d3db;width:32px;height:36px}
+#finder:hover{color:var(--accent)}
+.matches a{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:15px 4px;align-items:center;border-top:1px solid var(--line);font-size:15px}
+.matches small{font:var(--mono);color:var(--accent)}
+#timeline article{scroll-margin-top:24px}
+.open-layouts,.timing-controls,.shifts{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
+.open-layouts a{font-size:13px;padding:9px 12px;border:1px solid #2a494a;border-radius:6px;color:var(--accent)}
+.open-layouts a:hover{background:#112f2b}
+.timing-controls select{padding:9px 12px;background:#12252d;border:1px solid #415156;border-radius:6px;color:white;font:var(--mono)}
+.shifts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.shifts button{display:flex;align-items:center;flex-direction:column;justify-content:flex-end;height:155px;border-radius:6px;background:#081218;font:var(--mono);min-width:0;border:1px solid var(--line)}
+.shifts button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.shifts i{width:46%;background:#426470;margin:7px 0;min-height:1px}
+.shifts button[aria-pressed=true] i{background:var(--accent)}
+.shifts span{margin-bottom:10px}
+@media(max-width:900px){.mast .links{gap:9px}}
+@media(max-width:520px){.matches a{grid-template-columns:1fr;gap:3px}.open-layouts{gap:6px}.shifts{gap:2px}.shifts button{font-size:10px}.open-layouts a{font-size:12px;padding:8px}.case .library-tools{flex-wrap:wrap}.case .library-tools input{min-width:0;max-width:100%}}

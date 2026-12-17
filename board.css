@@ -80,3 +80,41 @@ body:has(.pcb.wide){overflow:hidden}
 .wide .board-inventory{overflow:auto;justify-content:safe center}
 #circuit,.still{filter:drop-shadow(0 19px 17px #0007)}
 @media(max-width:740px){.board-id{font-size:10px}.inspector-tools button{padding:0 7px}}
+#layout-tabs,#shortcuts{display:flex;gap:4px;justify-content:center;align-items:center}
+#layout-tabs{position:absolute;top:5%;left:50%;transform:translateX(-50%);z-index:2;width:max-content;border-radius:8px;padding:3px;background:#091117d9;border:1px solid #26333c}
+#layout-tabs button,#shortcuts button{border-radius:5px;padding:6px 13px;font:var(--mono);font-size:12px;color:#b6c7ce}
+#layout-tabs button:hover,#shortcuts button:hover{color:var(--accent)}
+#layout-tabs button[aria-pressed=true]{background:#10312f;color:var(--accent)}
+#shortcuts{flex-wrap:wrap;justify-content:flex-start;margin:0 0 16px}
+#shortcuts button{font-size:11px;border:1px solid #2a5b58;padding:6px 8px;color:#72e4d6}
+#shortcuts:empty,.wide #layout-tabs,#layout-tabs[hidden]{display:none}
+.pcb:not(.wide) .assembly{top:12%;height:84%}
+.wide .board-inventory label{margin-top:12px}
+.board-inventory h2{font-size:27px}
+.board-inventory #endpoints{margin-bottom:12px}
+.board-inventory #component-info,.board-inventory #endpoints{overflow-wrap:anywhere}
+.wide .board-inventory{min-width:0}
+.wide .board-inventory>*{flex-shrink:0}
+.wide .board-inventory #endpoints{max-height:52px}
+.pcbfacts{justify-content:space-between;gap:6px;font-size:11px;flex-wrap:wrap}
+.flat.wide .inspector-tools{display:flex}
+.flat #plan,.flat #explode{display:none}
+#tip{max-width:98%;min-width:0;width:max-content;overflow-wrap:anywhere}
+@media(max-width:1100px){
+ #layout-tabs button{font-size:11px;padding:7px 9px}
+ .board-note{bottom:0}
+}
+@media(max-width:740px){
+ #layout-tabs{top:1%}
+ .pcb:not(.wide) .assembly{top:10%;height:86%}
+ .wide .board-inventory{overflow:visible}
+ .wide .pcb-view{min-height:255px}
+ #layout-tabs button{padding:7px 10px}
+}
+@media(max-width:480px){.wide .inspector-tools{gap:4px}.wide .inspector-tools button{font-size:11px;padding:0 6px;height:35px}#less,#plus{font-size:18px}.wide .board-head{gap:10px}.board-id{flex:1}.wide .assembly{min-height:auto}}
+
+#ribbon{font-size:13px;color:var(--accent);text-align:left;padding:0 0 12px}
+.flat #rear{display:none}
+.pcb.wide .board-inventory select{min-width:0;max-width:100%}
+@media(max-width:480px){.wide .inspector-tools button{padding:0 5px}.wide .inspector-tools{padding:6px 2px}}
+@media(max-width:370px){.wide .inspector-tools button{font-size:10px;padding:0 4px}}

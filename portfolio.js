@@ -143,9 +143,14 @@ function showProject(p,fromHash=false){
  </div>`;
  gallery(p);
  if(interactives[p.id])interactives[p.id]($('#interactive'));
+ if(p.id==='qpsk')timingDemo($('#interactive'));
+ if(p.id==='mixer'){
+   $('.case-meta').insertAdjacentHTML('afterend','<div class="open-layouts">'+[['analog','Analog front end'],['adc','ADC / DAC'],['dsp','DSP controller'],['power','Power supply']].map(([key,label])=>'<a href="#board-'+key+'" data-board-open="'+key+'">'+label+' '+icon('out')+'</a>').join('')+'</div>');
+ }
  if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
  $('#nextproject').onclick=()=>{
-    const next=projects[(projects.indexOf(p)+1)%projects.length];
+    const pool=category==='All'||!p.categories.includes(category)?projects:projects.filter(v=>v.categories.includes(category));
+    const next=pool[(pool.indexOf(p)+1)%pool.length];
     history.replaceState(history.state,'','#project-'+next.id);
     showProject(next,true);$('.dismiss').focus()
  };
@@ -254,6 +259,7 @@ cards.onclick=e=>{
 };
 function closeDetail(){
  if(!dialog.open)return;
+ if($('#find-work')){dialog.close();return}
  dialog.close();
  if(history.state?.overlay)history.back();
  else history.replaceState(null,'',location.pathname+location.search+'#projects')

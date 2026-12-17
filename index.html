@@ -23,6 +23,7 @@
   <script defer src="projects.js"></script>
   <script defer src="notes-map.js"></script>
   <script defer src="records.js"></script>
+  <script defer src="discovery.js"></script>
   <script defer src="portfolio.js"></script>
   <script defer src="pcb-data.js"></script>
   <script defer src="board.js"></script>
@@ -49,6 +50,7 @@
     <a href="#projects">Projects</a><a href="#lab">Signal lab</a><a href="#experience">Experience</a><a href="#education">Education</a><a href="#contact">Contact</a>
   </nav>
   <div class="links">
+    <button id="finder" aria-label="Search portfolio" aria-haspopup="dialog" title="Search projects, reports, boards and work experience (/)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
     <a class="social" href="https://github.com/mwmeyers03" aria-label="GitHub" target="_blank" rel="noopener"><svg><use href="#github"/></svg></a>
     <a class="social" href="https://www.linkedin.com/in/michael-meyers-37b0071b1/" aria-label="LinkedIn" target="_blank" rel="noopener"><svg><use href="#linkedin"/></svg></a>
     <a class="button resume" href="assets/Michael-Meyers-Resume.pdf" download>Résumé <svg><use href="#download"/></svg></a>
@@ -61,13 +63,19 @@
       <div class="bio">
         <div class="eyebrow"><span></span>Electrical engineer</div>
         <h1>Michael Meyers</h1>
-        <p>Electronics Engineer II at <strong>Lockheed Martin Space</strong>. <span class="bio-break"></span>I design mixed-signal hardware and build tools for audio, signal processing, and computer vision.</p>
+        <p>Electronics Engineer II at <strong>Lockheed Martin Space</strong>. <span class="bio-break"></span>I led PCB layout for an eight-channel digital mixer. I also build tools for audio DSP and computer vision.</p>
         <div class="actions"><a class="button fill" href="#projects">View projects <svg class="down"><use href="#arrow"/></svg></a>
-        <a class="button" href="#contact"><svg><use href="#mail"/></svg> Get in touch</a></div>
+        <a class="button" href="acoustic-lens/index.html"><svg><use href="#wave"/></svg> Audio studio</a></div>
       </div>
       <section class="exhibit" aria-label="Interactive portfolio">
         <div class="pcb" id="pcb">
-          <div class="board-head"><span class="board-id">Mister Mixer <em>/</em> DSP board V1</span><button id="leave" aria-label="Close board inspector"><svg><use href="#close"/></svg></button></div>
+          <div id="layout-tabs" role="group" aria-label="Mister Mixer boards">
+            <button data-layout="dsp" aria-pressed="true">DSP</button>
+            <button data-layout="analog" aria-pressed="false">Analog</button>
+            <button data-layout="adc" aria-pressed="false">ADC / DAC</button>
+            <button data-layout="power" aria-pressed="false">Power</button>
+          </div>
+          <div class="board-head"><span class="board-id">Mister Mixer <em>/</em> DSP controller</span><button id="leave" aria-label="Close board inspector"><svg><use href="#close"/></svg></button></div>
           <div class="assembly">
             <div class="pcb-view" id="viewport">
               <canvas id="circuit" tabindex="0" aria-label="Mister Mixer controller. Drag or use arrow keys to rotate. Tab through parts to inspect them."></canvas>
@@ -76,22 +84,39 @@
             </div>
             <aside class="board-inventory">
               <span class="kicker">UCF · Group 14</span>
-              <h2>Mister Mixer</h2>
-              <p>Our four-layer audio controller, reconstructed from the KiCad layout. I led PCB layout and Joshua Yu designed the MCU schematic.</p>
-              <div class="pcbfacts"><span>46 parts</span><span>467 tracks</span><span>91 vias</span></div>
+              <label for="board-select">Board layout</label>
+              <select id="board-select">
+                <optgroup label="Mixer assembly">
+                  <option value="dsp">DSP controller</option>
+                  <option value="analog">Analog front end</option>
+                  <option value="adc">ADC / DAC</option>
+                  <option value="power">Power supply</option>
+                </optgroup>
+                <optgroup label="Other design files">
+                  <option value="main">Combined audio · archive</option>
+                  <option value="usb">DSP variant · archive</option>
+                </optgroup>
+              </select>
+              <h2 id="board-title"></h2>
+              <p id="board-description"></p>
+              <div class="pcbfacts"></div>
               <label for="partlist">Component</label>
               <select id="partlist"></select><p id="component-info"></p>
               <label for="netlist">Trace a net</label>
               <select id="netlist"></select>
               <p id="connection"></p><div id="endpoints"></div>
+              <button id="ribbon" hidden></button>
+              <div id="shortcuts" role="group" aria-label="Featured nets"></div>
               <button id="mixer-case" class="button fill">View mixer project <svg><use href="#out"/></svg></button>
-              <p class="concept"><a href="https://github.com/joshieyu/DigitalAudioMixer/tree/HEAD/Power_Supplies_DSP" target="_blank" rel="noopener">KiCad source ↗</a> · 130.825 × 58.775 mm<br>Package models and copper pours are illustrative.</p>
+              <p class="concept"><a id="board-source" target="_blank" rel="noopener">KiCad source ↗</a> · <span id="board-dims"></span><br>I led the PCB layout for our four-board mixer. Package models and lettering are illustrative. Highlights project both sides. Lengths exclude pours and via depth.</p>
             </aside>
           </div>
           <div class="inspector-tools">
             <button id="plan">Top view</button>
             <button id="explode" aria-pressed="false">Layers</button>
             <button id="traces" aria-pressed="false">Trace view</button>
+            <button id="rear" aria-pressed="false">Back</button>
+            <button id="locate">Find part</button>
             <button id="less" aria-label="Zoom out">−</button>
             <button id="plus" aria-label="Zoom in">+</button>
             <button id="home-view">Reset</button>
@@ -125,8 +150,8 @@
     </div>
     <div id="cards"></div>
     <div class="project-actions"><button class="button more" id="more" aria-expanded="false" aria-controls="cards">Show all projects</button>
-    <a class="button" href="notes/index.html">Technical notes <svg><use href="#arrow"/></svg></a>
-    <button class="button" id="library" aria-haspopup="dialog">Report library <svg><use href="#out"/></svg></button></div>
+    <a class="button" href="notes/index.html">17 technical notes <svg><use href="#arrow"/></svg></a>
+    <button class="button" id="library" aria-haspopup="dialog">16 reports <svg><use href="#out"/></svg></button></div>
     <noscript><p>Enable JavaScript to explore interactive projects. <a href="https://github.com/mwmeyers03">See the source repositories on GitHub</a>.</p></noscript>
   </section>
   <section id="lab" class="section wrap"></section>

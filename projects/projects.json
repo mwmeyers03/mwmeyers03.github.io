@@ -1,95 +1,159 @@
 [
   {
-    "ref": "P1",
-    "name": "NET_WORTH",
-    "part": "SVT-TS-WORKERS-R1",
-    "title": "Net Worth Projection App",
-    "githubRepo": null,
-    "liveUrl": null,
-    "skills": ["Svelte", "TypeScript", "Web Workers", "Finance Modeling", "Scenario Analysis"],
-    "description": "Financial simulation platform modeling multi-decade retirement outcomes — portfolio growth, cash flow, and withdrawal sustainability for dual-income households.",
-    "techStack": ["Svelte", "TypeScript", "Web Workers", "CSV/JSON export"],
-    "highlights": [
-      "Conservative / Expected / Aggressive scenario engine",
-      "Allocation-based return modeling with failure-year detection",
-      "8-channel real-time computation with exportable reporting"
+    "title": "Mister Mixer",
+    "id": "mixer",
+    "date": "2024–25",
+    "description": "I led the board layout as our team separated preamps from converters to address crosstalk. Our mixer averaged 10.76 ms of latency across ten trials.",
+    "skills": [
+      "KiCad",
+      "STM32H755",
+      "Audio"
     ],
-    "status": "ACTIVE",
-    "date": "Feb 2026 – Present"
+    "liveUrl": "https://mwmeyers03.github.io/#project-mixer",
+    "technicalNote": "https://mwmeyers03.github.io/notes/mixer.html"
   },
   {
-    "ref": "P2",
-    "name": "AUDIO_MXR",
-    "part": "STM32-4L-PCB-R2",
-    "title": "DIY Digital Audio Mixer",
-    "githubRepo": null,
-    "liveUrl": null,
-    "skills": ["KiCad", "STM32", "Raspberry Pi 5", "4-Layer PCB", "DSP", "Python", "Analog Design", "Phantom Power"],
-    "description": "UCF Capstone. Four 4-layer PCBs (Power Supply, STM32 MCU, Analog Signal, Digital Signal). DSP on RPi5. SNR 50 dB, <10 ms latency, 8-channel real-time processing, AI automixing.",
-    "techStack": ["KiCad", "STM32", "Raspberry Pi 5", "Audio DSP", "4-Layer PCB", "Python"],
-    "highlights": [
-      "Four separate compact 4-layer PCBs accommodating full mixed-signal chain",
-      "Phantom power capability; STM32 MCU and analog/digital signal boards",
-      "SNR: 50 dB  |  Latency: <10 ms  |  Channels: 8 (real-time)",
-      "AI automixing feature via webapp control interface"
+    "title": "Neural Room Acoustics",
+    "id": "room",
+    "date": "2026",
+    "description": "I trained a neural reverb model with a physical constraint on energy decay. Listen to the reference and prediction side by side.",
+    "skills": [
+      "PyTorch",
+      "LSTM",
+      "Audio DSP"
     ],
-    "status": "COMPLETE",
-    "date": "May 2024 – May 2025"
+    "liveUrl": "https://mwmeyers03.github.io/#project-room",
+    "technicalNote": "https://mwmeyers03.github.io/notes/room.html"
   },
   {
-    "ref": "P3",
-    "name": "RIR_ML",
-    "part": "PY-WUNET-TORCH-R1",
-    "title": "Room Impulse Response ML",
-    "githubRepo": "RIR_Project",
-    "liveUrl": null,
-    "skills": ["Python", "PyTorch", "SciPy", "HuggingFace", "DSP", "Audio ML", "WaveUNet"],
-    "description": "ML pipeline for estimating and reconstructing Room Impulse Responses from acoustic measurements. Baseline WaveUNet model with modular DSP architecture and ablation testing.",
-    "techStack": ["Python", "PyTorch", "SciPy", "HuggingFace", "WaveUNet"],
-    "highlights": [
-      "End-to-end RIR estimation from raw microphone recordings",
-      "WaveUNet baseline with modular, swappable DSP architecture",
-      "ISO 3382 compliant RT60 / clarity metrics evaluation"
+    "title": "Bioimpedance Readout",
+    "id": "sensor",
+    "date": "2022–24",
+    "description": "I helped isolate an I²C fault on a wearable sensor prototype. Inspect the copper layers behind our award-winning poster.",
+    "skills": [
+      "AD5933",
+      "I²C",
+      "BLE"
     ],
-    "status": "ACTIVE",
-    "date": "Mar 2026 – Present"
+    "liveUrl": "https://mwmeyers03.github.io/#project-sensor",
+    "technicalNote": "https://mwmeyers03.github.io/notes/sensor.html"
   },
   {
-    "ref": "P4",
-    "name": "ACST_LENS",
-    "part": "JS-STFT-FIR-R1",
-    "title": "AcousticLens WebDSP",
-    "githubRepo": "AcousticLens-WebDSP",
-    "liveUrl": "https://mwmeyers03.github.io/AcousticLens-WebDSP/",
-    "skills": ["JavaScript", "STFT", "FIR Filters", "IFFT", "ISO 226:2023", "IEEE Std 1241", "Browser DSP"],
-    "description": "Real-time, zero-dependency browser DSP toolchain. Implements STFT acoustic fingerprinting and interactive FIR filter design via IFFT, adhering to ISO 226:2023 and IEEE Std 1241.",
-    "techStack": ["JavaScript", "Web Audio API", "STFT", "FIR / IFFT", "Canvas"],
-    "highlights": [
-      "Zero-dependency: pure JavaScript, no external libraries",
-      "STFT acoustic fingerprinting with configurable window parameters",
-      "Interactive FIR filter design via Inverse FFT",
-      "ISO 226:2023 equal-loudness compliance"
+    "title": "3D Camera Localization",
+    "id": "camera",
+    "date": "2026",
+    "description": "I tested DSAC against RANSAC in MATLAB. At 80% incorrect matches, neither method had a correct pose to choose.",
+    "skills": [
+      "MATLAB",
+      "DSAC",
+      "RANSAC"
     ],
-    "status": "COMPLETE",
-    "date": "Mar 2026"
+    "liveUrl": "https://mwmeyers03.github.io/#project-camera",
+    "technicalNote": "https://mwmeyers03.github.io/notes/camera.html"
   },
   {
-    "ref": "P5",
-    "name": "QPSK_SIM",
-    "part": "PY-RRC-BER-R1",
-    "title": "QPSK Baseband Transceiver Sim",
-    "githubRepo": "QPSK-Baseband-Transceiver-Sim",
-    "liveUrl": null,
-    "skills": ["Python", "QPSK", "Root-Raised Cosine", "BER", "AWGN Channel", "ETSI EN 302 307", "Matched Filter"],
-    "description": "End-to-end QPSK digital comm link simulation. RRC pulse shaping, AWGN channel model, matched filter reception, empirical BER vs. theoretical limits per ETSI EN 302 307.",
-    "techStack": ["Python", "NumPy", "SciPy", "Matplotlib", "QPSK modulator/demodulator"],
-    "highlights": [
-      "Root-Raised Cosine (RRC) pulse shaping with configurable roll-off",
-      "AWGN channel model across full Eb/N0 sweep",
-      "Matched filter reception with BER-vs-theory comparison",
-      "ETSI EN 302 307 standard compliance validation"
+    "title": "AcousticLens",
+    "id": "lens",
+    "date": "2026",
+    "description": "I wrote the FFT and filter designer in JavaScript. Play two tones and watch the peak move from 440 Hz to 4 kHz.",
+    "skills": [
+      "JavaScript",
+      "Web Audio",
+      "FFT"
     ],
-    "status": "COMPLETE",
-    "date": "Mar 2026"
+    "liveUrl": "https://mwmeyers03.github.io/#project-lens",
+    "technicalNote": "https://mwmeyers03.github.io/notes/lens.html"
+  },
+  {
+    "title": "38 GHz Notch Filter",
+    "id": "rf",
+    "date": "2024",
+    "description": "A band-pass design lost about 5 dB. We changed the topology and simulated more than 30 dB of rejection at 38 GHz.",
+    "skills": [
+      "Ansys HFSS",
+      "Keysight ADS",
+      "RF"
+    ],
+    "liveUrl": "https://mwmeyers03.github.io/#project-rf",
+    "technicalNote": "https://mwmeyers03.github.io/notes/rf.html"
+  },
+  {
+    "title": "QPSK Transceiver",
+    "id": "qpsk",
+    "date": "2026",
+    "description": "Moving the receiver by a quarter symbol took the error count from 44 to 3,403 in a 200,000-bit test at 8 dB.",
+    "skills": [
+      "Python",
+      "NumPy",
+      "SciPy"
+    ],
+    "liveUrl": "https://mwmeyers03.github.io/#project-qpsk",
+    "technicalNote": "https://mwmeyers03.github.io/notes/qpsk.html"
+  },
+  {
+    "title": "RLC Filter Bench Test",
+    "id": "filter",
+    "date": "2022",
+    "description": "Eight measurements on a breadboard filter reveal where component and load assumptions matter.",
+    "skills": [
+      "RLC",
+      "Oscilloscope",
+      "AC analysis"
+    ],
+    "liveUrl": "https://mwmeyers03.github.io/#project-filter",
+    "technicalNote": "https://mwmeyers03.github.io/notes/filter.html"
+  },
+  {
+    "title": "Image Colorization",
+    "id": "color",
+    "date": "2025",
+    "description": "I built a regression baseline and a conditional GAN to investigate why plausible colors get averaged away.",
+    "skills": [
+      "U-Net",
+      "Pix2Pix",
+      "CIELAB"
+    ],
+    "liveUrl": "https://mwmeyers03.github.io/#project-color",
+    "technicalNote": "https://mwmeyers03.github.io/notes/color.html"
+  },
+  {
+    "title": "Perspective Correction",
+    "id": "perspective",
+    "date": "2026",
+    "description": "I used the tiled floor of UCF’s Student Union to recover the shape of the medallion without fitting the circle.",
+    "skills": [
+      "MATLAB",
+      "Homography",
+      "Geometry"
+    ],
+    "liveUrl": "https://mwmeyers03.github.io/#project-perspective",
+    "technicalNote": "https://mwmeyers03.github.io/notes/perspective.html"
+  },
+  {
+    "title": "MSP430 Peripherals",
+    "id": "msp430",
+    "date": "2024",
+    "description": "Three embedded C labs connected a light sensor, a two-axis joystick and a color display to the same microcontroller platform.",
+    "skills": [
+      "Embedded C",
+      "SPI",
+      "I²C",
+      "UART"
+    ],
+    "liveUrl": "https://mwmeyers03.github.io/#project-msp430",
+    "technicalNote": "https://mwmeyers03.github.io/notes/msp430.html"
+  },
+  {
+    "title": "Net Worth Tracker",
+    "id": "forecast",
+    "date": "2026",
+    "description": "A local financial planner that compares retirement dates and spending decisions against market simulations and historical returns.",
+    "skills": [
+      "React",
+      "Electron",
+      "TypeScript"
+    ],
+    "liveUrl": "https://mwmeyers03.github.io/#project-forecast",
+    "technicalNote": "https://mwmeyers03.github.io/notes/forecast.html"
   }
 ]

@@ -2,15 +2,20 @@
 
 Open `index.html` in a modern browser or serve this directory from a static host such as GitHub Pages. Keep the relative paths intact. All runtime libraries, fonts and examples are included. No build or package install is required.
 
-## Explore the board
+## Trace a channel through Mister Mixer
 
-The hero reconstructs UCF Group 14’s Mister Mixer DSP board from [the KiCad design](https://github.com/joshieyu/DigitalAudioMixer/tree/HEAD/Power_Supplies_DSP). The source board file has Git blob ID `0e6ea521e411b5f30ca6e95b1e4e69ce70be278c`. The generated data preserve placements, pad nets, via locations and 467 track segments in millimetres. Physical package models, screen printing and plane fills are illustrative. This is a viewer for the layout, not a fabrication file.
+I led PCB layout for the UCF Group 14 mixer. The [four-board viewer](https://mwmeyers03.github.io/#board-analog) uses our [KiCad files at revision 216d169](https://github.com/joshieyu/DigitalAudioMixer/tree/216d16900177022cc69e2584ac604e2f6f6fe3e2). The board outlines match the Edge Cuts files in each corresponding production archive.
 
-- Drag to rotate. Keyboard users can focus the board and use the arrow keys or Home.
-- Choose the MCU, either crystal or any header. The inspector also lists every passive part.
-- Choose a connected net. The readout sums segment lengths across copper layers without adding via depth or distances through pours. In trace view, front routes are highlighted in mint and rear routes in gold.
-- Use Shift and drag to pan in the inspector. Use the mouse wheel or the zoom buttons to magnify the model. Escape closes the inspector.
-- Without WebGL, a local rendering retains eight hotspots and the component and net data. The model respects reduced motion.
+| Assembly | Size in mm | Footprints | Track segments | Vias |
+|---|---:|---:|---:|---:|
+| [Analog front end](https://mwmeyers03.github.io/#board-analog) | 327.775 × 144.6 | 235 | 1,392 | 277 |
+| [ADC / DAC](https://mwmeyers03.github.io/#board-adc) | 171.55 × 103.6 | 106 | 694 | 133 |
+| [DSP controller](https://mwmeyers03.github.io/#board-dsp) | 130.825 × 58.775 | 46 | 467 | 91 |
+| [Power supply](https://mwmeyers03.github.io/#board-power) | 65.25 × 45 | 42 | 180 | 180 |
+
+Start on U16 and select AIN_1. The output of the SSM2019 reaches J11 pin 1 on the analog board. Use **Follow AIN_1** to jump to the mating J1 pin on the converter board. Pins 17 and 19 bring the stereo outputs back. **Find part** centers the selected footprint. Use Shift and drag to pan. **Back** shows the underside. The highlighted route projects both copper sides onto the visible face. **Layers** separates the four copper layers and the components. Use arrow keys to rotate and Escape to exit. Without WebGL the viewer draws a local 2D map.
+
+The archive menu also exposes a combined audio layout and a DSP variant. These are separate design files. The four-board counts exclude both variants. Counts include mounting footprints. Routed lengths exclude via depth, planes and cables. Copper contours are quantized to 0.01 mm. Package bodies and silkscreen are illustrative. The source files are authoritative for engineering use.
 
 ## Project records
 
@@ -27,3 +32,7 @@ The [technical notes](notes/index.html) pair all twelve case studies and the six
 - Keep the public résumé, preview image and metadata URLs up to date when changing hosts.
 - Three.js, Inter, Space Grotesk and IBM Plex Mono are distributed with license files in `assets/`.
 
+
+## Release checks
+
+Press / to search work history, components, reports and experiments. Run `node tools/verify.cjs` from the repository root to check paths, assembly counts, ribbon pin assignments and timing data. After deployment, `node tools/verify.cjs --live` checks the public files against the working copy. The browser studio is a local snapshot of the [standalone release](https://github.com/mwmeyers03/AcousticLens-WebDSP/commit/adeb37b).

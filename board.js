@@ -1,64 +1,100 @@
-// Mister Mixer DSP board. Coordinates in mm, extracted from Group 14's KiCad layout.
+// Mister Mixer • UCF Group 14. KiCad coordinates in mm. Physical packages are illustrative.
 (()=>{
 const root=$('#pcb'),view=$('#viewport'),canvas=$('#circuit'),ports=$('#ports'),hint=$('#hint'),tip=$('#tip');
-const {parts,tracks,vias,nets,w:W,h:H}=layoutData;
-const names={U2:'STM32H755ZIT6',J7:'JTAG debug',J1:'Power and I²C',J4:'Audio clocks and data',J6:'SPI and I²C',J5:'Rotary encoder',X3:'32.768 kHz crystal',X4:'32 MHz crystal'};
-const defaults={U2:23,J4:29,J1:55,J7:14,J6:35,J5:124,X3:4,X4:6};
-const name=id=>names[id]||((id[0]==='C'?'Capacitor · ':'Resistor · ')+parts[id].v);
-const refs=Object.keys(names).concat(Object.keys(parts).filter(x=>!names[x]).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})));
-const part=$('#partlist'),net=$('#netlist');
+const part=$('#partlist'),net=$('#netlist'),selector=$('#board-select');
+const catalog={
+ dsp:['DSP controller','STM32H755','The STM32 exchanges audio clocks and data with the converters. J1 and J4 mount underneath the board. Joshua Yu designed the MCU schematic.','U2 J7 J1 J4 J6 J5 X3 X4','U2 SAI1_MCLK_A','J4 SAI1_SD_B','J6 SPI3_MOSI'],
+ analog:['Analog front end','Eight inputs','Follow channel one from the SSM2019 preamp to the ribbon header. The output stages also live here, including the headphone amplifier.','U16 J3 J11 U11 U15 J2 J5 U34','U16 AIN_1','J11 AIN_8','J11 VOUT_L'],
+ adc:['ADC / DAC','Audio conversion','Two PCM1865 converters digitize the eight inputs. The PCM1780 returns a stereo analog signal. Compare the separate analog and digital ground regions.','IC1 IC5 U9 J1 J13 J14 J8 J12','J1 AIN_1','J13 MCLK','IC1 LRCK_ADC'],
+ power:['Power supply','Rail distribution','The terminal block receives ±12 V, 5 V and ground. The boost stage supplies phantom power. The KiCad and Gerber outlines agree. Section 8.2 quotes a smaller 60 × 35 mm outline.','IC3 J25 L2 J1 IC1 J29 J23 J24','J25 12V','J1 36V_LDO','J29 3.3V'],
+ main:['Combined audio · archive','Before the split','This earlier layout puts preamps and converters on one board. Compare it with the separate analog and ADC / DAC layouts used to address crosstalk.','U16 IC1 IC5 U9 J3 J13 U11 J2'],
+ usb:['DSP variant · archive','Alternate debug header','This alternate layout uses J2 for debug. Its silkscreen marks USB as absent. It is a design variant, not a fifth installed board.','U2 J2 J1 J4 J6 J5 X3 X4']
+};
+let id,parts,tracks,vias,nets,W,H,planes,labels,refs,chips,defaults,release=()=>{};
 let selected=-1,wide=false,paused=matchMedia('(prefers-reduced-motion:reduce)').matches,active=true,flat=false,dirty=true;
 let zoom=1,yaw=.345,pitch=-.76,layer=0,spread=0,xray=false,t=0,drag=null,dx=0,dy=0,shiftX=0,shiftY=0;
 const reset=()=>{zoom=1;yaw=.345;pitch=-.76;shiftX=shiftY=dx=dy=0;dirty=true};
-const chips=refs.map(ref=>{
- const {at,pads}=parts[ref],head=ref[0]==='J',mcu=ref==='U2';
- const xs=pads.map(p=>p[0]),ys=pads.map(p=>p[1]);
- const x=head?(Math.max(...xs)+Math.min(...xs))/2:at[0],y=head?(Math.max(...ys)+Math.min(...ys))/2:at[1];
- const w=head?Math.max(...xs)-Math.min(...xs)+(ref==='J7'?9.9:2.54):mcu?20:3;
- const h=head?Math.max(...ys)-Math.min(...ys)+(ref==='J7'?6.4:2.54):mcu?20:2;
- const height=head?8.6:mcu?1.65:.9;
- part.add(new Option(ref+'  ·  '+name(ref),ref));
- return {ref,x,y,w,h,height,pads};
-});
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const names={U2:'STM32H755ZIT6',J7:'JTAG debug',J2:'Debug header',J1:'Power and I²C',J4:'Audio clocks and data',J6:'SPI and I²C',J5:'Rotary encoder',X3:'32.768 kHz crystal',X4:'32 MHz crystal'};
+const name=ref=>((id==='dsp'||id==='usb')&&names[ref])||parts[ref].v;
+function describe(ref){
+ const {at,pads,pkg,back,a}=parts[ref],xs=pads.map(p=>p[0]),ys=pads.map(p=>p[1]);
+ const minX=Math.min(...xs),minY=Math.min(...ys),maxX=Math.max(...xs),maxY=Math.max(...ys);
+ let [x,y]=at, w=maxX-minX+1,h=maxY-minY+1,height=1,kind='chip';
+ const middle=()=>{x=(minX+maxX)/2;y=(minY+maxY)/2};
+ const size=(u,v,z)=>{[w,h]=a%180?[v,u]:[u,v];height=z};
+ if(ref[0]==='H'){kind='hole';size(3.2,3.2,0)}
+ else if(ref==='U2'){kind='mcu';size(20,20,1.65)}
+ else if(ref[0]==='X'){kind='xtal';size(ref==='X3'?3.2:2,1.6,.8)}
+ else if(pkg.includes('Jack_XLR')){kind='xlr';middle();size(26,26,24)}
+ else if(pkg.startsWith('ACJ')){kind='jack';x-=5.525;y+=5.525;size(14,14,16)}
+ else if(pkg.startsWith('TerminalBlock')){kind='terminal';middle();size(20,8,10)}
+ else if(ref[0]==='J'){
+   kind=pkg.includes('Socket')?'socket':pads.length===20?'shroud':'header';middle();
+   const wideRow=maxX-minX>maxY-minY;
+   w=maxX-minX+(kind==='shroud'?(wideRow?9.9:6.4):2.54);
+   h=maxY-minY+(kind==='shroud'?(wideRow?6.4:9.9):2.54);height=back?1:8.6;
+ }else if(pkg.startsWith('CP_Elec')){
+   const [d,z]=pkg.slice(8).split('x').map(Number);kind='can';size(d,d,z);
+ }else if(/^(IC|U)/.test(ref)){
+   kind='ic';size(...(pkg.startsWith('SOT230')?[3.6,6.5,1.7]:pads.length===30?[4.4,7.8,1.2]:pads.length===16?[3.9,4.9,1.2]:pads.length===5?[1.6,2.9,1.2]:pkg.startsWith('HV')||pkg.startsWith('SOP65')?[3,3,1]:[3.9,4.9,1.6]));
+ }else{
+   kind=ref[0]==='L'?'coil':ref.startsWith('DZ')||ref==='D1'&&id==='power'?'diode':ref[0]==='D'?'led':ref[0]==='C'?'cap':'res';
+   size(...(kind==='coil'?[3,3,2]:kind==='diode'?[4.5,3.6,2]:pkg.includes('0402')?[1,.5,.46]:pkg.includes('0603')?[1.6,.8,.8]:pkg.includes('2512')?[6.3,3.2,.6]:[2,1.25,kind==='res'?.45:1]));
+ }
+ return {ref,x,y,w,h,height,pads,kind,back};
+}
 function updateNet(){
  const n=+net.value,segments=tracks.filter(s=>s[0]===n),length=segments.reduce((a,[,x,y,u,v])=>a+Math.hypot(u-x,v-y),0);
  const pins=chips.flatMap(c=>c.pads.filter(p=>p[4]===n).map(p=>c.ref+'.'+p[5]));
- $('#connection').textContent=segments.length?length.toFixed(2)+' mm routed · '+vias.filter(v=>v[0]===n).length+' vias · '+pins.length+' pads':'One pad · No routed segments in this layout';
- $('#endpoints').textContent=pins.join('  ·  ');dirty=true;
+ $('#connection').textContent=n?length.toFixed(2)+' mm routed · '+vias.filter(v=>v[0]===n).length+' vias · '+pins.length+' pads':'No assigned signal';
+ const ribbon=$('#ribbon');
+ const from=id==='analog'?'J11':id==='adc'?'J1':null;
+ const pin=from&&parts[from].pads.find(p=>p[4]===n);
+ ribbon.hidden=true;
+ if(pin&&/^(AIN_[1-8]|VOUT_[LR])$/.test(nets[n])){
+   const next=id==='analog'?'adc':'analog',to=next==='adc'?'J1':'J11',other=mixerBoards[next];
+   const match=other.parts[to].pads.find(p=>p[5]===pin[5]&&other.nets[p[4]]===nets[n]);
+   if(match){
+     ribbon.hidden=false;
+     ribbon.textContent='Follow '+nets[n]+' to '+catalog[next][0]+' · '+to+'.'+pin[5]+' →';
+     ribbon.onclick=()=>{loadBoard(next);choose(to,match[4]);$('#traces').click();if(matchMedia('(max-width:850px)').matches)view.scrollIntoView({block:'center'})};
+   }
+ }
+ $('#endpoints').textContent=n?pins.join('  ·  '):'';dirty=true;
 }
-function choose(id){
- part.value=id;
- const {pads,v}=parts[id];
- $('#component-info').textContent=(id==='U2'?'LQFP-144 · 0.5 mm pitch':id[0]==='J'?pads.length+' pins · 2.54 mm pitch':id[0]==='X'?v:id[0]==='C'?'0603 · Chip capacitor':'0805 · Chip resistor');
+function choose(ref,n){
+ part.value=ref;
+ const {pads,pkg,back}=parts[ref];
+ $('#component-info').textContent=(back?'Back':'Front')+' · '+pkg.replace(/_Pad.*|_HandSolder/,'').replaceAll('_',' ');
  net.replaceChildren();
- const ids=[...new Set(pads.map(p=>p[4]).filter(n=>nets[n]))];
- for(const n of ids)net.add(new Option(nets[n],n));
- net.value=defaults[id]||ids[0];updateNet();
+ const ids=[...new Set(pads.map(p=>p[4]).filter(k=>nets[k]))];
+ for(const k of ids)net.add(new Option(nets[k],k));
+ net.disabled=!ids.length;
+ if(ids.length)net.value=n||defaults[ref]||ids[0];
+ updateNet();
 }
-choose('U2');
 part.onchange=()=>choose(part.value);net.onchange=updateNet;
 $('#mixer-case').onclick=()=>showProject(projects[0]);
 $('#plan').onclick=()=>{resetTools();yaw=pitch=0};
-const open=i=>{if(!wide)toggle(true);choose(chips[i].ref)};
+const open=i=>{if(!wide)toggle(true);select(-1);choose(chips[i].ref)};
 function select(i){
  if(selected===i)return;
  selected=i;dirty=true;tip.hidden=i<0;
  const c=chips[i];
- if(c)tip.innerHTML='<b>'+c.ref+'</b>'+name(c.ref);
- hint.textContent=c?'Select to inspect connections':flat?'Mister Mixer · Select a component':'Mister Mixer · Select a part or drag to rotate';
+ if(c){const ref=document.createElement('b');ref.textContent=c.ref;tip.replaceChildren(ref,name(c.ref))}
+ hint.textContent=c?'Select to inspect connections':catalog[id][0]+' · '+(flat?'Select a component':'Drag to rotate');
 }
-chips.slice(0,8).forEach((c,i)=>{
+function pin(c,i){
  const b=document.createElement('button');ports.append(b);c.pin=b;b.className='port';
  b.setAttribute('aria-label',c.ref+' · '+name(c.ref));
  b.onpointerenter=e=>{if(!drag&&e.pointerType==='mouse')select(i)};
  b.onpointerleave=()=>select(-1);b.onfocus=()=>select(i);b.onblur=()=>select(-1);
  b.onclick=e=>{if(!e.detail||!moved)open(i)};
-});
-
-const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+}
 function orient(c,x,y,w,h){
-  Object.assign(c.pin.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
-  c.px=x;c.py=y;c.ph=h;
+ if(c.pin)Object.assign(c.pin.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+ c.px=x;c.py=y;c.ph=h;c.pw=w;
 }
 function toolTip(){
  if(selected<0)return;
@@ -66,33 +102,96 @@ function toolTip(){
  tip.style.left=clamp(c.px,pad,view.clientWidth-pad)+'px';
  tip.style.top=Math.max(45,c.py-c.ph*.55-10)+'px';
 }
-let renderer,refresh;
+function pick(e){
+ const rect=view.getBoundingClientRect();
+ let best=-1,dist=Infinity;
+ chips.forEach((c,i)=>{
+    const x=(e.clientX-rect.left-c.px)/Math.max(7,c.pw/2),y=(e.clientY-rect.top-c.py)/Math.max(7,c.ph/2);
+    if(Math.abs(x)<=1&&Math.abs(y)<=1&&x*x+y*y<dist){best=i;dist=x*x+y*y}
+ });
+ return best;
+}
+view.addEventListener('click',e=>{if(!moved&&!e.target.closest('.port')){const i=pick(e);if(i>=0)open(i)}});
+let renderer,refresh,rear=false;
+try{renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'})}
+catch{flat=true}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();flat=true;loadBoard(id)});
+function loadBoard(key){
+ release();release=()=>{};id=selector.value=key;
+ if(wide&&location.hash.startsWith('#board-'))history.replaceState(null,'','#board-'+id);
+ ({parts,tracks,vias,nets,w:W,h:H,planes,labels}=mixerBoards[id]);
+ const [title,desc,body,top,...paths]=catalog[id];
+ selected=-1;tip.hidden=true;spread=0;drag=null;resetTools();
+ ports.replaceChildren();part.replaceChildren();$('#shortcuts').replaceChildren();
+ const first=top.split(' ');
+ refs=first.concat(Object.keys(parts).filter(k=>!first.includes(k)).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})));
+ chips=refs.map(describe);
+ defaults={};
+ for(const c of chips){
+   part.add(new Option(c.ref+'  ·  '+name(c.ref),c.ref));
+   const ids=c.pads.map(p=>p[4]).filter(k=>nets[k]);
+   defaults[c.ref]=ids.find(k=>!/(GND|^Net-|^[0-9])/.test(nets[k]))||ids[0];
+ }
+ for(const path of paths){
+   const [ref,label]=path.split(' '),n=parts[ref].pads.find(p=>nets[p[4]]===label)?.[4];
+   if(!n)continue;
+   if(!paths.slice(0,paths.indexOf(path)).some(x=>x.startsWith(ref+' ')))defaults[ref]=n;
+   const b=document.createElement('button');b.textContent=label;b.onclick=()=>{choose(ref,n);if(!xray)$('#traces').click()};$('#shortcuts').append(b);
+ }
+ chips.slice(0,8).forEach(pin);
+ for(const b of document.querySelectorAll('[data-layout]'))b.setAttribute('aria-pressed',b.dataset.layout===id);
+ $('.board-id').textContent='Mister Mixer / '+title;
+ $('#board-title').textContent=desc;$('#board-description').textContent=body;
+ $('#board-source').href='https://github.com/joshieyu/DigitalAudioMixer/blob/216d16900177022cc69e2584ac604e2f6f6fe3e2/'+mixerBoards[id].source;
+ $('#board-dims').textContent=W+' × '+H+' mm';
+ $('.pcbfacts').innerHTML='<span>'+refs.length+' footprints</span><span>'+tracks.length+' tracks</span><span>'+vias.length+' vias</span>';
+ hint.textContent=title+' · '+(flat?'Select a component':'Drag to rotate');
+ canvas.setAttribute('aria-label',title+'. Drag or use the arrow keys to rotate. Select a part to inspect its nets.');
+ choose(refs[0]);
+ if(!flat)try{refresh=build(THREE,renderer)}catch(e){console.warn(e.message);flat=true}
+ if(flat)fallback();
+ dirty=true;
+}
+selector.onchange=()=>loadBoard(selector.value);
+document.querySelectorAll('[data-layout]').forEach(b=>b.onclick=()=>{if(root.hidden)swap(true);if(id!==b.dataset.layout)loadBoard(b.dataset.layout)});
+function pour(ctx,side,color){
+ for(const [s,n,p] of planes)if(s===side){
+   ctx.beginPath();for(let i=0;i<p.length;i+=2)ctx.lineTo(p[i]/100,p[i+1]/100);
+   ctx.fillStyle=color(n);ctx.fill('evenodd');
+ }
+}
 function fallback(){
- flat=true;root.classList.add('flat');
- 
- $('#motion').hidden=true;
- const img=document.createElement('img');img.className='still';img.alt='MM–04 project board';img.src='assets/board.webp';view.prepend(img);
- hint.textContent='Mister Mixer � Select a part';
+ flat=true;root.classList.add('flat');$('#motion').hidden=true;
+ let still=view.querySelector('.still');
+ if(!still){still=document.createElement('canvas');still.className='still';view.prepend(still)}
+ const ctx=still.getContext('2d');
  refresh=(w,h)=>{
-   const size=Math.min(w/1400,h/900);
-   chips.slice(0,8).forEach((c,i)=>{
-     const [x,y,a,b]=fallbackMap[i];
-     orient(c,w/2+(x-700)*size,h/2+(y-450)*size,a*size,b*size)
-   });
+   const scale=Math.min(w*.94/W,h*.84/H)*zoom;
+   still.width=w*2;still.height=h*2;
+   ctx.translate(w+2*shiftX,h+2*shiftY);ctx.scale(scale*2,-scale*2);
+   ctx.fillStyle='#10533e';ctx.fillRect(-W/2,-H/2,W,H);
+   const focus=selected>=0?chips[selected]:wide?chips[refs.indexOf(part.value)]:null;
+   const n=focus?(selected>=0?defaults[focus.ref]:+net.value):null;
+   ctx.lineCap='round';
+   for(const [k,x,y,u,v,d,s] of tracks){
+     ctx.lineWidth=d+(k===n?.35:0);ctx.strokeStyle=k===n?'#ffe56b':s==='F.Cu'?'#57ae8c':'#b57b60';
+     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();
+   }
+   for(const c of chips){
+     const {x,y,w:a,h:b}=c;
+     orient(c,w/2+shiftX+scale*x,h/2+shiftY-scale*y,scale*a,scale*b);
+     if(!xray){ctx.fillStyle=c.kind==='cap'?'#be985e':'#0b1820';ctx.fillRect(x-a/2,y-b/2,a,b)}
+     for(const [u,v,p,q,k] of c.pads){ctx.fillStyle=k===n?'#ffdf59':'#cab87b';ctx.fillRect(u-p/2,v-q/2,p,q)}
+     if(c===focus){ctx.strokeStyle='#6bffed';ctx.lineWidth=.35;ctx.strokeRect(x-a/2-.4,y-b/2-.4,a+.8,b+.8)}
+   }
  };
 }
 
-const fallbackMap=[[748,489,194,144],[217,379,309,72],[243,591,36,179],[498,524,36,179],[1010,239,36,179],[1179,318,59,30],[488,360,41,26],[594,553,41,26]];
-try{
- renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
- refresh=build(THREE,renderer);
-}catch(e){console.warn(e.message);fallback()}
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!flat)fallback();dirty=true});
 function build(T,r){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-10,10,7,-7,.1,600);
  camera.position.z=250;
- const base=new T.Group(), components=new T.Group(), copper=new T.Group(), core=new T.Group();
- scene.add(base);base.add(components,copper,core);
+ const base=new T.Group(), underside=new T.Group(), components=new T.Group(), copper=new T.Group(), core=new T.Group();
+ scene.add(base);base.add(components,copper,core,underside);
  let rng=753;
  const rand=()=> (rng=rng*16807%2147483647)/2147483647;
  const ambient=new T.HemisphereLight(0xe5faff,0x22324e,.61);scene.add(ambient);
@@ -124,9 +223,10 @@ function build(T,r){
  }
  // Build separate meshes for the solder mask and each of four copper layers.
  const panel=(color,z,d,group=core)=>put(metal(color,0x11151a),0,0,z,W,H,d,cube,group);
- const mask=tex(3271,1470),back=tex(1963,882),xrayArt=tex(2617,1176),plane=tex(1308,588);
+ const art=n=>tex(n,Math.round(n*H/W));
+ const mask=art(3000),back=art(1450),xrayArt=art(2240),plane=art(1400),plane2=art(1400);
  function plot(ctx,type){
-   const normal=type===0,bottom=type===1,view=type===2,inner=type===3;
+   const normal=type===0,bottom=type===1,view=type===2,inner=type>=3;
    ctx.translate(ctx.canvas.width/2,ctx.canvas.height/2);ctx.scale(ctx.canvas.width/W,-ctx.canvas.height/H);
    const fill=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x-w/2,y-h/2,w,h)};
    const dot=(x,y,d,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,d/2,0,Math.PI*2);ctx.fill()};
@@ -134,7 +234,9 @@ function build(T,r){
     ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(.01,-.01);ctx.fillStyle=color;
     ctx.font='500 '+h*100+'px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(str,0,0);ctx.restore()
    }
-   fill(0,0,W,H,normal?'#116146':view?'#081921':inner?'#9b552b':'#113340');
+   fill(0,0,W,H,normal?'#116146':view?'#081921':inner?'#2c2923':'#113340');
+   if(inner)pour(ctx,type===3?'In1.Cu':'In2.Cu',n=>nets[n]==='DGND'?'#d99157':'#b6693d');
+   if(normal)pour(ctx,'F.Cu',()=> '#227657');
    if(normal){
      const light=ctx.createLinearGradient(-40,30,0,-50);
      light.addColorStop(0,'#9ace9c33');light.addColorStop(.5,'#08302314');light.addColorStop(1,'#00291d83');fill(0,0,W,H,light);
@@ -149,41 +251,43 @@ function build(T,r){
    for(const [,x,y,size,hole] of vias){
      dot(x,y,size+.24,normal?'#0a412d':'#0c2727');dot(x,y,size,normal?'#959454':'#e6ae64');dot(x,y,hole,'#03100d')
    }
-   for(const {ref,x,y,w,h,pads,height} of chips){
+   for(const {ref,x,y,w,h,pads,height,kind,back:rear} of chips){
     for(const [px,py,pw,ph,,,drill] of pads){
      if(drill){dot(px,py,pw+.25,'#112d23');dot(px,py,pw,'#dbb65d');dot(px,py,drill,'#08151a')}
      else if(!bottom&&!inner)fill(px,py,pw,ph,view?'#afbab8':'#bfc7bb');
     }
-    if(!normal)continue;
+    if(!normal||rear||kind==='hole')continue;
     const head=ref[0]==='J',mcu=ref==='U2';
-    const width=head||mcu?w:pads[0][2]+Math.abs(pads[0][0]-pads[1][0]);
-    const tall=head||mcu?h:pads[0][3]+Math.abs(pads[0][1]-pads[1][1]);
+    const width=w;
+    const tall=h;
     ctx.strokeStyle='#d8e7ca';ctx.lineWidth=.15;ctx.strokeRect(x-width/2-.34,y-tall/2-.34,width+.68,tall+.68);
-    if(!head&&!mcu)silk(ref,x,y+tall/2+.93,.9);
+    if(!mcu)silk(ref,x,y+tall/2+.93,head?1.25:.9);
     ctx.save();ctx.shadowBlur=head?60:mcu?38:9;ctx.shadowOffsetX=height*6;ctx.shadowOffsetY=height*10;
     ctx.shadowColor='#000b';fill(x,y,width,tall,'#021e16aa');ctx.restore();
    }
    if(!normal)return;
-   silk('Mister Mixer',-41,-19,2.75);silk('DSP/MCU Board',-41,-22,1.98);silk('V1',-41,-24.6,1.6);
-   silk('JTAG PIN HEADER',-55,16.5,1.21);silk('POWER / GND',-61,-8,1.25,Math.PI/2);
-   silk('CLOCK / DATA',-30.75,-8,1.25,Math.PI/2);silk('J6   SPI / I2C',45.9,15,1.18,Math.PI/2);
-   silk('ROTARY ENCODER',55,-13,1.26);silk('STM32H755',3.5,-26,1.48);silk('U2',-8.7,5.55,1.2);
-   dot(-7.6,4.8,.68,'#fff6d7');silk('J5',62,-3.8);silk('J7',-29,26.6);
-   for(const [ref,labels] of Object.entries({J4:['MCLK','SD','FS','SCK','','','FS','SD','MCLK','SCK'],J1:['GND','','5V','','','SDA','SCL','','3V3',''],J6:['MOSI','MISO','SCK','','CH1','GND','CH2','','SDA','SCL']})){
-     parts[ref].pads.forEach(([x,y],i)=>silk(labels[i],x+(ref==='J6'?-4:4),y,1.07))
+   for(const [text,x,y,a,size,align] of labels){
+     const lines=text.split('\n');
+     ctx.save();ctx.translate(x,y);ctx.rotate(a*Math.PI/180);ctx.scale(.01,-.01);
+     ctx.textAlign=align.includes('left')?'left':align.includes('right')?'right':'center';
+     ctx.font='bold '+size*124+'px monospace';ctx.fillStyle='#e2f3dc';ctx.textBaseline='middle';
+     const start=align.includes('bottom')?.5-lines.length:align.includes('top')?.5:(1-lines.length)/2;
+     lines.forEach((line,i)=>ctx.fillText(line,0,(i+start)*size*158));ctx.restore();
    }
  }
- plot(mask,0);plot(back,1);plot(xrayArt,2);plot(plane,3);
+ plot(mask,0);plot(back,1);plot(xrayArt,2);plot(plane,3);plot(plane2,4);
  panel(0x937335,-.8,1.53);
  const top=face(mask,W,H,0,0,0,core),traces=face(xrayArt,W,H,0,0,.017,core);
+ const rearMask=face(back,W,H,0,0,-1.58,core);rearMask.rotation.y=Math.PI;
+ rearMask.material.map.repeat.x=-1;rearMask.material.map.offset.x=1;
  const stack=[];
  for(let i=1;i<=3;i++){
    const group=new T.Group();stack.push(group);base.add(group);
-   panel(i===3?0x06543b:0x7c5632,-.20,.35,group);face(i===3?back:plane,W,H,0,0,0,group);
+   panel(i===3?0x06543b:0x7c5632,-.20,.35,group);face(i===3?back:i===2?plane2:plane,W,H,0,0,0,group);
  }
  const nylon=metal(0x202224,0x222325),tin=metal(0xb9bcbc,0x6e6a66,14),lead=metal(0x99712f,0xbdaa74,10),resin=metal(0x202123,0x131417);
  const tipShape=new T.CylinderGeometry(.22,.5,1,4);tipShape.rotateY(Math.PI/4);tipShape.rotateX(Math.PI/2);
- for(const {ref,x,y,w,h,pads} of chips){
+ for(const {ref,x,y,w,h,pads,kind,back,height} of chips){
    if(ref==='U2'){
      box(black,x,y,.7,19.96,19.96,1.01);box(resin,x,y,1.3,20,20,.43);box(resin,x,y,1.55,19.85,19.85,.17);
      for(const [px,py,pw,ph] of pads){
@@ -201,8 +305,52 @@ function build(T,r){
      face(ctx,19.8,19.8,x,y,1.64,components);
      for(const d of [-1,1]){disc(black,x+d*8.2,y-d*8.2,1.641,1.52,.01);disc(nylon,x+d*8.2,y-d*8.2,1.652,1.23,.01)}
      disc(dark,x-8.24,y+6.33,1.65,.62,.018);
+   }else if(kind==='xlr'||kind==='jack'){
+     const big=kind==='xlr',d=big?24:13;
+     box(black,x,y,height*.36,w,h,height*.72);
+     disc(nylon,x,y,height*.72,d,height*.43);
+     disc(big?black:tin,x,y,height*.95,d*.93,height*.09);
+     disc(dark,x,y,height,d*.76,.2);
+     disc(nylon,x,y,height+.12,big?10:8,.13);
+     disc(black,x,y,height+.22,6.35,.1);
+     if(big)for(const [a,b] of [[-6,3],[6,3],[0,-6]]){
+        disc(tin,x+a,y+b,height+.14,3,.2);disc(black,x+a,y+b,height+.26,2.4,.05);
+     }
+   }else if(kind==='terminal'){
+     const shell=metal(0x16855c,0x1f4836);
+     box(shell,x,y,4.25,w,h,8.5);
+     for(const [u,v] of pads){
+       box(shell,u,v,9,4.85,7.2,2);disc(dark,u,v,10,3.8,.1);disc(tin,u,v,10.1,3.45,.1);
+       put(black,u,v,10.18,3,.51,.07,cube,components,.4);box(black,u,v-4,4,3.7,.2,4);
+     }
+   }else if(kind==='can'){
+     box(black,x,y,.4,w,h,.8);disc(tin,x,y,height/2+.32,w,height-.6);disc(solder,x,y,height+.06,w*.95,.09);
+     box(black,x-w*.3,y,height+.12,w*.14,w*.64,.05);
+     box(tin,x,y,height+.13,w*.08,w*.84,.07);box(tin,x,y,height+.13,w*.84,w*.08,.07);
+   }else if(kind==='ic'){
+     for(const [u,v,p,q] of pads){
+       box(solder,u,v,.12,p,q,.16);
+       const a=clamp(u,x-w*.46,x+w*.46),b=clamp(v,y-h*.46,y+h*.46);
+       box(tin,(u+a)/2,(v+b)/2,.29,Math.abs(u-a)+p*.65,Math.abs(v-b)+q*.65,.22);
+     }
+     box(black,x,y,height*.45,w,h,height*.65);
+     box(resin,x,y,height*.85,w*.98,h*.97,height*.3);
+     disc(dark,x+Math.sign(pads[0][0]-x)*w*.36,y+Math.sign(pads[0][1]-y)*h*.35,height+.03,.42,.05);
+     if(Math.max(w,h)>4){
+       const ctx=tex(400,205);ctx.fillStyle='#c4cbbf';ctx.font='46px monospace';ctx.textAlign='center';
+       ctx.fillText(parts[ref].v.slice(0,11),200,118,370);
+       const label=face(ctx,Math.max(w,h)*.94,Math.min(w,h)*.72,x,y,height+.035,components);
+       if(h>w)label.rotation.z=Math.PI/2;
+     }
+   }else if(kind==='hole'){
+     disc(solder,x,y,.025,4.2,.05,core);disc(dark,x,y,.06,3.2,.04,core);
+   }else if(back){
+     for(const [u,v] of pads){
+        put(nylon,u,v,-2.86,2.5,2.5,2.5,cube,underside);put(lead,u,v,-6.75,.64,.64,5.9,cube,underside);
+        disc(tin,u,v,.1,.95,.22);box(solder,u,v,.6,.61,.61,1.12);
+     }
    }else if(ref[0]==='J'){
-     const shroud=ref==='J7',socket=['J5','J6'].includes(ref);
+     const shroud=kind==='shroud',socket=kind==='socket';
      if(shroud){
        box(black,x,y,1.14,w,h,2.25);
        for(const s of [-1,1]){
@@ -224,22 +372,22 @@ function build(T,r){
    }else if(ref[0]==='X'){
      const l=ref==='X3'?3.2:2.0;box(black,x,y,.24,l,1.55,.46);box(tin,x,y,.56,l,1.58,.29);box(solder,x,y,.746,l-.3,1.27,.1);
    }else{
-     const cap=ref[0]==='C',vert=pads[0][0]===pads[1][0],a=cap?1.6:2,b=cap?.8:1.25,d=cap?.8:.46;
-     box(cap?ceramic:black,x,y,.12+d/2,vert?b:a,vert?a:b,d);
+     const vert=w<h,d=height;
+     box(kind==='cap'?ceramic:kind==='led'?gold:kind==='coil'?nylon:black,x,y,.11+d/2,w,h,d);
      for(const [px,py,pw,ph] of pads){
-       box(solder,px,py,.088,pw,ph,.16);box(tin,x+(px-x)*.78,y+(py-y)*.78,.13+d/2,vert?b:.36,vert?.36:b,d+.025);
+       box(solder,px,py,.08,pw,ph,.15);box(tin,x+(px-x)*.77,y+(py-y)*.77,.13+d/2,vert?w:Math.min(.42,w*.22),vert?Math.min(.42,h*.22):h,d+.025);
      }
    }
  }
  // Overlay only tracks on the selected net. Traces through the rear side are projected here as well.
- const overlay=tex(2048,920);overlay.translate(1024,460);overlay.scale(2048/W,-920/H);
+ const overlay=art(2400);overlay.translate(1200,overlay.canvas.height/2);overlay.scale(2400/W,-overlay.canvas.height/H);
  const mark=face(overlay,W,H,0,0,.075,core);mark.renderOrder=2;
  const border=new T.LineSegments(new T.EdgesGeometry(cube),new T.LineBasicMaterial({color:0x73ffe2}));
  base.add(border);
  let lastNet;
  function highlight(key){
    if(key===lastNet)return;
-   lastNet=key;overlay.clearRect(-69,-32,138,64);
+   lastNet=key;overlay.clearRect(-W,-H,2*W,2*H);
    for(const [n,x,y,u,v,width,side] of tracks)if(n===key){
      overlay.lineCap='round';overlay.strokeStyle=side==='F.Cu'?'#7affdb':'#ffc258';
      overlay.lineWidth=Math.max(.42,width+.22);overlay.beginPath();overlay.moveTo(x,y);overlay.lineTo(u,v);overlay.stroke()
@@ -254,6 +402,15 @@ function build(T,r){
  });
  // Orthographic projection also locates keyboard-accessible HTML hit targets.
  const vec=new T.Vector3();
+ release=()=>{
+   scene.traverse(o=>{
+     if(o.isInstancedMesh)o.dispose?.();
+     o.geometry?.dispose();
+     if(o.material?.map){o.material.map.dispose();o.material.map.image.width=1}
+     o.material?.dispose();
+   });
+   r.renderLists.dispose();
+ };
  let lastSize='';
  return (width,height)=>{
    if(!width||!height)return;
@@ -262,33 +419,35 @@ function build(T,r){
    }
    if(!paused&&Math.abs(spread-layer)>.003){spread+=.135*(layer-spread);dirty=true}else spread=layer;
 
-   components.position.z=spread*13;
-   stack.forEach((group,i)=>{group.position.z=-1.6-i*.35-(i+1)*spread*12;group.visible=spread>.002||i===2});
+   components.position.z=spread*13;underside.visible=!xray;underside.position.z=-spread*49;rearMask.visible=rear;
+   stack.forEach((group,i)=>{group.position.z=-1.6-i*.35-(i+1)*spread*12;group.visible=spread>.002});
    top.visible=!xray;traces.visible=xray;components.visible=!xray;
    const c=selected>=0?chips[selected]:wide?chips[refs.indexOf(part.value)]:null;
    border.visible=!!c;
    if(c){
-     border.scale.set(c.w+1,c.h+1,.1);border.position.set(c.x,c.y,xray?.18:c.height+components.position.z+.18);
+     border.scale.set(c.w+1,c.h+1,.1);border.position.set(c.x,c.y,rear?(c.back?-9.8:-1.7):xray?.18:c.height+components.position.z+.18);
    }
-   mark.visible=!!c;
-   if(c)highlight(selected>=0?defaults[c.ref]:+net.value);
+   const key=c&&(selected>=0?defaults[c.ref]:+net.value);
+   mark.visible=!!key;mark.position.z=rear?-1.65:.075;mark.material.side=T.DoubleSide;
+   if(key)highlight(key);
    const tilt=pitch+(wide||paused?0:.021*Math.sin(t*.57)+dy*.045),ang=yaw+(wide||paused?0:.025*Math.sin(t*.32)+dx*.047);
-   base.rotation.set(tilt,0,ang,'XYZ');
+   base.rotation.set(tilt,rear?Math.PI:0,ang,'XYZ');
    base.updateMatrixWorld();
    const co=Math.abs(Math.cos(ang)),si=Math.abs(Math.sin(ang));
-   const sx=(co*W+si*H),sy=(si*W+co*H)*Math.cos(tilt)+(10+50*spread)*Math.abs(Math.sin(tilt));
+   const tallest=rear?8:Math.max(...chips.map(c=>c.height));
+   const sx=(co*W+si*H),sy=(si*W+co*H)*Math.cos(tilt)+(tallest+50*spread)*Math.abs(Math.sin(tilt));
    const scale=Math.min(width*(wide?.92:.967)/sx,height*(wide?.91:.86)/sy)*zoom;
    const x=width/scale/2,y=height/scale/2;
    camera.left=-x;camera.right=x;camera.top=y;camera.bottom=-y;
-   camera.position.x=-shiftX/scale;camera.position.y=y*(wide?0:.045)+2.25-10*spread+shiftY/scale;
+   camera.position.x=-shiftX/scale;camera.position.y=y*(wide?0:.045)+tallest*.42*Math.abs(Math.sin(tilt))-10*spread+shiftY/scale;
    camera.updateProjectionMatrix();camera.updateMatrixWorld();
    function point(x,y,z){
      vec.set(x,y,z).applyMatrix4(base.matrixWorld).project(camera);
      return [(vec.x+1)*width/2,(1-vec.y)*height/2];
    }
 
-   for(const c of chips.slice(0,8)){
-     const [u,v]=point(c.x,c.y,xray?0:c.height+components.position.z);
+   for(const c of chips){
+     const [u,v]=point(c.x,c.y,rear?(c.back?-9.5:-1.7):xray?0:c.height+components.position.z);
      orient(c,u,v,scale*(c.w+1.5),scale*((c.h+1.2)*Math.cos(tilt)+.6));
    }
    r.render(scene,camera);
@@ -299,19 +458,20 @@ view.addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button!==0)return;
   moved=false;
   if(flat)return;
-  drag={x:e.clientX,y:e.clientY,ang:yaw,tilt:pitch,sx:shiftX,sy:shiftY,pan:e.shiftKey&&wide};
+  drag={x:e.clientX,y:e.clientY,ang:yaw,tilt:pitch,sx:shiftX,sy:shiftY,pan:(flat||e.shiftKey)&&wide};
 });
 view.addEventListener('pointermove',e=>{
- if(!e.isPrimary||flat)return;
+ if(!e.isPrimary)return;
  if(drag){
    const a=e.clientX-drag.x,b=e.clientY-drag.y;
    if(Math.abs(a)+Math.abs(b)>5){
      if(!moved)view.setPointerCapture(e.pointerId);
      moved=true;select(-1);
      if(drag.pan){shiftX=drag.sx+a;shiftY=drag.sy+b}
-     else{yaw=drag.ang+a*.007;pitch=clamp(drag.tilt-b*.006,-1.24,0)}
+     else if(!flat){yaw=drag.ang+a*.007;pitch=clamp(drag.tilt-b*.006,-1.24,0)}
    }
  }else if(e.pointerType==='mouse'){
+   if(wide&&!e.target.closest('.port'))select(pick(e));
    const rect=view.getBoundingClientRect();
    dx=((e.clientX-rect.left)/rect.width-.5)*2;dy=((e.clientY-rect.top)/rect.height-.5)*2;
  }
@@ -321,7 +481,7 @@ window.addEventListener('pointerup',()=>{drag=null});
 view.onpointercancel=()=>{drag=null};
 view.onpointerleave=()=>{dx=dy=0;dirty=true;select(-1)};
 view.addEventListener('wheel',e=>{
- if(wide&&!flat){e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.0013),.62,4.5);dirty=true}
+ if(wide){e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.0013),.62,8);dirty=true}
 },{passive:false});
 canvas.onkeydown=e=>{
  if(e.key.startsWith('Arrow')){
@@ -333,12 +493,13 @@ canvas.onkeydown=e=>{
  if(e.key==='Home')reset();
 };
 function toggle(flag){
+ if(!flag&&location.hash.startsWith('#board-'))history.replaceState(null,'',location.pathname+location.search+'#top');
  wide=flag;select(-1);root.classList.toggle('wide',flag);
  if(flag){
    root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Project board inspector');
    document.body.append(root);
    $('main').inert=$('header').inert=$('footer').inert=true;
-   $('#leave').focus();
+   $('#leave').focus();root.scrollTop=0;
  }else{
    $('main').inert=$('header').inert=$('footer').inert=false;
    root.removeAttribute('role');root.removeAttribute('aria-modal');
@@ -348,20 +509,30 @@ function toggle(flag){
  reset();dirty=true;
 }
 function resetTools(){
- reset();xray=false;layer=0;
+ reset();xray=false;layer=0;rear=false;$('#rear').setAttribute('aria-pressed','false');
  $('#explode').setAttribute('aria-pressed','false');$('#traces').setAttribute('aria-pressed','false')
 }
 $('#inspect').onclick=()=>toggle(true);$('#leave').onclick=()=>toggle(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&wide&&!dialog.open&&!e.defaultPrevented)toggle(false)});
 $('#home-view').onclick=()=>resetTools();
-$('#explode').onclick=e=>{layer=layer?0:1;e.currentTarget.setAttribute('aria-pressed',!!layer);if(layer&&xray)$('#traces').click();dirty=true};
-$('#traces').onclick=e=>{xray=!xray;e.currentTarget.setAttribute('aria-pressed',xray);if(xray&&layer)$('#explode').click();dirty=true};
-$('#plus').onclick=()=>{zoom=Math.min(4.5,zoom*1.2);dirty=true};
+$('#locate').onclick=()=>{
+ reset();yaw=pitch=0;layer=spread=0;rear=false;$('#rear').setAttribute('aria-pressed','false');$('#explode').setAttribute('aria-pressed','false');
+ const c=chips[refs.indexOf(part.value)];
+ const size=Math.max(c.w,c.h,5);
+ const fit=Math.min(view.clientWidth*(flat?.94:.92)/W,view.clientHeight*(flat?.84:.91)/H);
+ zoom=clamp(.4*Math.min(view.clientWidth,view.clientHeight)/(size*fit),1,8);
+ shiftX=-c.x*fit*zoom;shiftY=c.y*fit*zoom;
+ if(matchMedia('(max-width:850px)').matches)view.scrollIntoView({block:'center'});
+};
+$('#rear').onclick=e=>{const on=!rear;resetTools();rear=on;spread=0;e.currentTarget.setAttribute('aria-pressed',rear);dirty=true};
+$('#explode').onclick=e=>{if(rear)resetTools();if(!layer&&pitch>-.4)pitch=-.84;layer=layer?0:1;e.currentTarget.setAttribute('aria-pressed',!!layer);if(layer&&xray)$('#traces').click();dirty=true};
+$('#traces').onclick=e=>{if(rear)resetTools();xray=!xray;e.currentTarget.setAttribute('aria-pressed',xray);if(xray&&layer)$('#explode').click();dirty=true};
+$('#plus').onclick=()=>{zoom=Math.min(8,zoom*1.2);dirty=true};
 $('#less').onclick=()=>{zoom=Math.max(.62,zoom/1.2);dirty=true};
 function swap(board){
  root.hidden=!board;$('.signal').hidden=board;
  $('#board-switch').setAttribute('aria-pressed',board);$('#scope-switch').setAttribute('aria-pressed',!board);
- $('#motion').hidden=!board||flat;$('#inspect').hidden=!board;dirty=true;
+ $('#motion').hidden=!board||flat;$('#layout-tabs').hidden=!board;$('#inspect').hidden=!board;dirty=true;
 }
 $('#board-switch').onclick=()=>swap(true);$('#scope-switch').onclick=()=>swap(false);
 function play(){
@@ -373,17 +544,30 @@ let last=0;
 function loop(now){
  requestAnimationFrame(loop);
  if(!active||root.hidden||dialog.open||!view.clientWidth)return;
- if((!paused&&!flat&&now-last>40)||dirty){
+ if((!paused&&!flat&&!wide&&now-last>40)||dirty){
    if(!paused&&!drag)t+=Math.min(.07,(now-last)/1000);last=now;dirty=false;
    refresh(view.clientWidth,view.clientHeight);toolTip()
  }
 }
 new ResizeObserver(()=>{dirty=true}).observe(view);
 new IntersectionObserver(([e])=>{active=e.isIntersecting;dirty=true}).observe(view);
+loadBoard('dsp');
 swap(true);play();requestAnimationFrame(loop);
+function openBoard(key){
+ if(!Object.hasOwn(catalog,key))return;
+ swap(true);if(key!==id)loadBoard(key);if(!wide)toggle(true);
+}
+function routeBoard(){
+ if(location.hash.startsWith('#board-'))openBoard(location.hash.slice(7));
+ else if(wide&&!dialog.open&&!location.hash.startsWith('#project-'))toggle(false);
+}
+window.addEventListener('hashchange',routeBoard);
+document.addEventListener('click',e=>{
+ const link=e.target.closest('[data-board-open]');if(!link)return;
+ e.preventDefault();
+ if(dialog.open)dialog.close();
+ history.replaceState(null,'','#board-'+link.dataset.boardOpen);
+ openBoard(link.dataset.boardOpen);
+});
+routeBoard();
 })();
-
-
-
-
-

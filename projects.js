@@ -3,29 +3,29 @@ const gh='https://github.com/', mine=gh+'mwmeyers03/', ucf='https://www.ece.ucf.
 const projects=[
 {
  id:'mixer',title:'Mister Mixer',date:'2024–25',type:'UCF · Senior design',categories:['Hardware','DSP'],tags:['KiCad','STM32H755','Audio'],
- summary:'I led the PCB layout for an eight-channel digital mixer. See the built system and ten latency measurements.',
+ summary:'I led the board layout as our team separated preamps from converters to address crosstalk. Our mixer averaged 10.76 ms of latency across ten trials.',
  intro:'Our five-person team built a digital mixer with eight channels, touchscreen controls and automatic mixing. I led the hardware work, including PCB layout and the power, converter and amplifier schematics. I also contributed to DSP.',
  subtitle:'Why we separated the boards',
  detail:'Crosstalk on the first mixed-signal board pushed us to separate the analog preamps from the converters and connect them with a shielded ribbon cable. We redesigned the 36 V phantom supply twice to address ripple. Removing redundant capacitance stopped an oscillation after the DAC.',
  credit:'Joshua Yu led preamp and MCU schematic design, integration and DSP effects. Kevin Kurian worked on automixing, Juni Yeom on the UI and Srinilai Kankipati on communications.',
  stats:[['4 × 4 layers','Custom boards'],['10.76 ms','Mean latency'],['49.54 dB','Mean reported SNR']],
  media:[['160-0.jpg','The assembled mixer on the bench · UCF Group 14, Fig. 8.9'],['167-0.png','Trial 2 · 10.7064 ms between scope channels'],['155-0.png','Power supply routing'],['156-0.png','Analog front-end routing'],['157-0.png','ADC and DAC routing'],['159-0.png','STM32 controller routing'],['127-0.png','Design-stage system schematic'],['162-0.jpg','SSM2019 preamp bench setup'],['162-1.jpg','Preamp output on the oscilloscope'],['165-0.png','Idle noise measurement'],['165-1.png','1 kHz output measurement']],
- links:[['Hardware & tests · PDF','mixer-hardware.pdf'],['Demo video','https://www.youtube.com/watch?v=grOtNZUvr7Y'],['Full report',ucf+'assets/finalFinalDocument-BVp5Kkur.pdf'],['Team repo',gh+'joshieyu/DigitalAudioMixer'],['Trial data','mixer-bench.csv']]
+ links:[['Hardware & tests · PDF','mixer-hardware.pdf'],['Demo video','https://www.youtube.com/watch?v=grOtNZUvr7Y'],['Full report',ucf+'assets/finalFinalDocument-BVp5Kkur.pdf'],['Team repo',gh+'joshieyu/DigitalAudioMixer'],['Trial data','mixer-bench.csv'],['SNR audit','mixer-audit.csv']]
 },
 {
  id:'room',title:'Neural Room Acoustics',date:'2026',type:'UCF · EEL 6812',categories:['AI & Vision','DSP'],tags:['PyTorch','LSTM','Audio DSP'],
- summary:'I led model development for a neural reverb system. Hear where the predicted decay matches the room and where it misses.',
+ summary:'I trained a neural reverb model with a physical constraint on energy decay. Listen to the reference and prediction side by side.',
  intro:'Can a network predict how a room sounds from its dimensions, wall absorption and source and microphone positions? I implemented the model, physics-based loss terms and four-stage training schedule for our team’s experiment.',
  subtitle:'Building physics into the network',
  detail:'I accumulated negative softplus outputs so that predicted energy could only decrease over time. A differentiable feedback delay network turned those predictions into a reverberation tail. The architecture constrained energy, but individual reflections and clarity could still be wrong. We evaluated simulated rooms only.',
  credit:'With Tobiah Bower, Ryan Baumgartner and Jonah Sprandel. These four examples come from the saved April run. The presentation and public notebook include different runs.',
  stats:[['6','Frequency bands'],['16','Feedback delay lines'],['16 kHz','Sample rate']],
  media:[['@room','Remaining energy from the saved impulse responses · Sample 4'],['slides-5-Im11.png','Network architecture · Team presentation'],['rir_sample_4.png','Waveforms and decay curves · Sample 4'],['spectrogram_4.png','Time–frequency comparison · Sample 4'],['training_curves.png','Training curves from the saved run']],
- links:[['Study brief','room-brief.pdf'],['Team slides','rir-slides.pdf'],['Team notebook',gh+'jjsprandel/EEL6812_final_project'],['My implementation',mine+'RIR_Project']]
+ links:[['Study brief','room-brief.pdf'],['Team slides','rir-slides.pdf'],['Team notebook',gh+'jjsprandel/EEL6812_final_project'],['My implementation',mine+'RIR_Project'],['Evaluation method',mine+'RIR_Project/blob/master/study/METHODS.md']]
 },
 {
  id:'sensor',title:'Bioimpedance Readout',date:'2022–24',type:'UCF · NanoBioSensors lab',categories:['Hardware'],tags:['AD5933','I²C','BLE'],
- summary:'From a wearable concept to an isolated analyzer board. Our team shared the Best Poster award at the 2023 MIST meeting.',
+ summary:'I helped isolate an I²C fault on a wearable sensor prototype. Inspect the copper layers behind our award-winning poster.',
  intro:'I worked on the electronics for a cardiac biosensor readout. Our aim was a compact wireless system. I integrated microsensors with microcontrollers and helped characterize sensing devices in the lab.',
  subtitle:'An I²C failure changed the design',
  detail:'The original board made it hard to isolate faults. We moved the AD5933 impedance analyzer onto a separate development board and tested communication with an nRF52840 Feather. The 3.3 V supply was present, but the analyzer did not acknowledge its address. That narrowed the investigation to the interface. Wireless readout remained a design goal at the poster milestone.',
@@ -36,7 +36,7 @@ const projects=[
 },
 {
  id:'camera',title:'3D Camera Localization',date:'2026',type:'UCF · CAP 6419',categories:['AI & Vision'],tags:['MATLAB','DSAC','RANSAC'],
- summary:'I corrupted 2D–3D matches to find when a learned camera pose selector falls behind classical RANSAC.',
+ summary:'I tested DSAC against RANSAC in MATLAB. At 80% incorrect matches, neither method had a correct pose to choose.',
  intro:'I implemented DSAC’s pose selection step in MATLAB. Both methods chose from the same pool of hypotheses, so differences in performance came from the selection strategy. I varied image noise, incorrect matches and the sampling budget.',
  subtitle:'Where the estimator breaks',
  detail:'With 35% of matches replaced, training reduced expected capped pose loss from 1.69 to 0.66 across 60 synthetic frames. In a separate 30-frame test at 60% replacements, RANSAC succeeded on 17 frames and DSAC had 49.5% expected success. At 80%, no candidate pool contained a correct solution.',
@@ -46,7 +46,7 @@ const projects=[
 },
 {
  id:'lens',title:'AcousticLens',date:'2026',type:'Independent · Audio',categories:['DSP','Software'],tags:['JavaScript','Web Audio','FFT'],
- summary:'Draw a filter, play a signal, and see the spectrum change in a browser studio built without a DSP library.',
+ summary:'I wrote the FFT and filter designer in JavaScript. Play two tones and watch the peak move from 440 Hz to 4 kHz.',
  intro:'I implemented a radix-2 FFT, inverse FFT, windowing and FIR design in JavaScript. The studio converts a drawn frequency response into filter coefficients and applies them to an audio stream.',
  subtitle:'Can the analyzer find the right note?',
  detail:'A six-second synthetic test of the original FFT used 2,048 samples per window at 48 kHz. The nearest bin to 440 Hz was 445.3125 Hz. All 16 note peaks landed within half a bin of their intended frequency. This offline check used a 5 ms hop. The live browser rate depends on the device.',
@@ -67,14 +67,14 @@ const projects=[
 },
 {
  id:'qpsk',title:'QPSK Transceiver',date:'2026',type:'Independent · Communications',categories:['DSP','Software'],tags:['Python','NumPy','SciPy'],
- summary:'Compare a simulated digital link with the theoretical bit error rate, from noisy symbols to an almost clean constellation.',
+ summary:'Moving the receiver by a quarter symbol took the error count from 44 to 3,403 in a 200,000-bit test at 8 dB.',
  intro:'I mapped pairs of bits to phase states, shaped the pulses with a root-raised-cosine filter and added white Gaussian noise. The receiver uses a matched filter before sampling and decoding each symbol.',
  subtitle:'Why zero errors can mislead',
  detail:'In a seeded reproduction of the link, 9 dB produced no errors, yet 10 dB produced one. The expected error count is very small at either setting. A longer run is needed to estimate that part of the curve reliably.',
  credit:'The downloadable NumPy reproduction fixes the channel seed at 2026 and the bit seed at 42. These plots come from that rerun.',
  stats:[['20,000','Bits per level'],['0.35','Roll-off factor'],['101','Filter taps']],
  media:[['qpsk.png','Matched filter output and bit error rate · Reproduction']],
- links:[['Original code',mine+'QPSK-Baseband-Transceiver-Sim'],['Reproduction script','qpsk-reproduction.py'],['Sweep CSV','qpsk.csv']]
+ links:[['Run simulator','https://qpsk-sim.vercel.app/'],['Original code',mine+'QPSK-Baseband-Transceiver-Sim'],['Timing derivation',mine+'QPSK-Baseband-Transceiver-Sim/blob/main/TIMING.md'],['Timing sweep','timing.csv'],['Reproduction script','qpsk-reproduction.py'],['Sweep CSV','qpsk.csv']]
 },
 {
  id:'filter',title:'RLC Filter Bench Test',date:'2022',type:'UCF · Analog electronics',categories:['Hardware'],tags:['RLC','Oscilloscope','AC analysis'],
@@ -111,7 +111,7 @@ const projects=[
  subtitle:'From sensor input to display output',
  detail:'A separate graphics lab drove a 128 × 128 pixel BoosterPack LCD over an 8 MHz SPI link. Pushbuttons controlled what the TI graphics library drew on screen. The diagram summarizes the three separate configurations.',
  media:[['msp430.png','Register and interface map reconstructed from the three lab reports']],
- links:[['Embedded systems brief','msp430.pdf']]
+ links:[['Embedded systems brief','msp430.pdf'],['Related workshop fork',mine+'embedded_skills_series_1']]
 },
 {
  id:'forecast',title:'Net Worth Tracker',date:'2026',type:'Independent · Software',categories:['Software'],tags:['React','Electron','TypeScript'],
@@ -120,7 +120,7 @@ const projects=[
  subtitle:'Checking the simulation',
  detail:'This test of the earlier TypeScript worker reproduces a constant-dollar withdrawal path for 125 overlapping 30-year windows from its dataset. It starts with a fictional balance of 100 units and uses 60% stocks, 40% bonds and a four-unit annual withdrawal adjusted for inflation. The plot shows percentiles of nominal balances across those windows.',
  media:[['cohorts.png','Normalized historical replay · Reproduction with fictional inputs']],
- links:[['Percentile data','cohorts.csv']]
+ links:[['Percentile data','cohorts.csv'],['Public source',mine+'networth-tracker']]
 }
 ];
 
