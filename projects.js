@@ -63,7 +63,7 @@ const projects=[
  credit:'Simulation study with Eli Couture and Nicolas Sayed. The results describe modeled circuits, with no fabricated-device measurements.',
  stats:[['38 GHz','Simulated notch'],['>30 dB','Rejection'],['200 Oe','Bias field change']],
  media:[['sa-BandStopComparison.png','Simulated S-parameters · Resonator and equivalent-circuit comparison'],['sa-hfssmodelresonaotr.png','HFSS geometry and one-port response'],['rf-Im6.png','Equivalent circuit in ADS']],
- links:[['Design brief','filter-brief.pdf']]
+ links:[['Interactive RF lab','./rf/index.html'],['Design brief','filter-brief.pdf']]
 },
 {
  id:'qpsk',title:'QPSK Transceiver',date:'2026',type:'Independent · Communications',categories:['DSP','Software'],tags:['Python','NumPy','SciPy'],
@@ -74,7 +74,7 @@ const projects=[
  credit:'The downloadable NumPy reproduction fixes the channel seed at 2026 and the bit seed at 42. These plots come from that rerun.',
  stats:[['20,000','Bits per level'],['0.35','Roll-off factor'],['101','Filter taps']],
  media:[['qpsk.png','Matched filter output and bit error rate · Reproduction']],
- links:[['Run simulator','https://qpsk-sim.vercel.app/'],['Original code',mine+'QPSK-Baseband-Transceiver-Sim'],['Timing derivation',mine+'QPSK-Baseband-Transceiver-Sim/blob/main/TIMING.md'],['Timing sweep','timing.csv'],['Reproduction script','qpsk-reproduction.py'],['Sweep CSV','qpsk.csv']]
+ links:[['Test an RF notch','./rf/index.html#link'],['Run simulator','https://qpsk-sim.vercel.app/'],['Original code',mine+'QPSK-Baseband-Transceiver-Sim'],['Timing derivation',mine+'QPSK-Baseband-Transceiver-Sim/blob/main/TIMING.md'],['Timing sweep','timing.csv'],['Reproduction script','qpsk-reproduction.py'],['Sweep CSV','qpsk.csv']]
 },
 {
  id:'filter',title:'RLC Filter Bench Test',date:'2022',type:'UCF · Analog electronics',categories:['Hardware'],tags:['RLC','Oscilloscope','AC analysis'],
@@ -111,7 +111,7 @@ const projects=[
  subtitle:'From sensor input to display output',
  detail:'A separate graphics lab drove a 128 × 128 pixel BoosterPack LCD over an 8 MHz SPI link. Pushbuttons controlled what the TI graphics library drew on screen. The diagram summarizes the three separate configurations.',
  media:[['msp430.png','Register and interface map reconstructed from the three lab reports']],
- links:[['Embedded systems brief','msp430.pdf'],['Related workshop fork',mine+'embedded_skills_series_1']]
+ links:[['Try UART','./coursework/index.html#embedded'],['Embedded systems brief','msp430.pdf'],['Related workshop fork',mine+'embedded_skills_series_1']]
 },
 {
  id:'forecast',title:'Net Worth Tracker',date:'2026',type:'Independent · Software',categories:['Software'],tags:['React','Electron','TypeScript'],

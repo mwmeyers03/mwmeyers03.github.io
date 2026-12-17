@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waveguide &amp; RF link lab · Michael Meyers</title>
+<meta name="description" content="Compare a rectangular waveguide model with archived HFSS solutions, then explore how a 38 GHz notch distorts a QPSK packet.">
+<link rel="icon" href="../assets/mm.svg" type="image/svg+xml"><link href="lab.css" rel="stylesheet">
+<link rel="canonical" href="https://mwmeyers03.github.io/rf/">
+<script defer src="model.js"></script><script defer src="residuals.js"></script><script defer src="lab.js"></script>
+</head>
+<body>
+<header><div><a href="../index.html" class="brand"><img src="../assets/mm.svg" width="46" height="25" alt="">Michael Meyers</a><nav><a href="#waveguide">Waveguide</a><a href="#link">RF link</a><a href="#method">Method</a></nav></div></header>
+<main>
+<div class="hero"><div class="eyebrow">Microwaves / Digital communications</div>
+<h1>From waveguide to waveform</h1>
+<p>What happens to a digital signal near an RF notch? Start with my 2024 HFSS waveguide model, then move a QPSK signal across a 38 GHz filter and count the bits that change.</p>
+<a href="#link" class="jump">Try the receiver experiment ↓</a></div>
+<noscript>Enable JavaScript for the experiments. The model assumptions and results are below.</noscript>
+<section id="waveguide">
+<div class="eyebrow">01 / Original geometry · New field calculation</div>
+<h2>Which waves make it through?</h2>
+<p>The archived air channel measures 10 × 5 × 50 mm. Two wave ports each requested five modes. Select a mode and tune the frequency. Below cutoff, the field fades along the guide.</p>
+<div class="bench guide">
+<div class="view">
+<div class="topline"><span id="mode-label"></span><button id="motion">Pause phase</button></div>
+<canvas id="field" width="1120" height="470" aria-label="Signed instantaneous field across the input aperture and along the guide at a transverse antinode"></canvas>
+<div class="legend"><span>−1</span><i></i><span>+1</span><span id="field-key">Normalized axial field</span></div>
+<div class="data" id="guide-values" aria-live="polite"></div>
+</div>
+<div class="controls">
+<label for="mode">Mode</label>
+<select id="mode"><option value="0">TE₁₀ · Dominant</option><option value="1">TE₂₀</option><option value="2">TE₀₁</option><option value="3">TE₁₁</option><option value="4">TM₁₁</option></select>
+<label for="freq">Frequency <output id="freq-out"></output></label>
+<input type="range" id="freq" min="7.5" max="35" step=".01" value="23">
+<div class="pills"><button data-freq="12">12 GHz</button><button data-freq="23">23 GHz</button><button data-freq="34">34 GHz</button></div>
+<p id="regime"></p>
+<button id="guide-save">Export 401-point model ↓</button>
+</div>
+</div>
+<p class="foot">Analytic field in a uniform, perfectly conducting guide. The aperture shows H<sub>z</sub> for TE or E<sub>z</sub> for TM. The length trace follows the field at one transverse maximum. Animation slows the phase to one cycle in four seconds.</p>
+<div class="audit">
+<div><h3>Checking the saved HFSS run</h3><p>The project requested 401 interpolated points from 7.5 to 35 GHz. The solution archive holds 38 explicit frequency matrices. Four lie below TE₁₀ cutoff. I compared the remaining 34 first-mode transmission phases with the ideal 50 mm path.</p>
+<p>Across 14 single-mode samples, the median absolute difference was <strong>0.35°</strong>. The largest was <strong>1.45°</strong>. The gap grew to 2.89° at 35 GHz. A fixed sign adjustment accounts for the opposite port reference. The chart shows derived discrepancies only.</p>
+<button id="res-save">Export phase differences ↓</button></div>
+<figure><figcaption>Phase residual · degrees</figcaption><canvas width="920" height="440" id="residual" aria-label="Residuals are under 1.45 degrees in the single-mode interval and reach 2.89 degrees at 35 GHz"></canvas><div class="key"><span>Single mode</span><span class="orange">Multiple modes possible</span></div></figure>
+</div>
+</section>
+<section id="link">
+<div class="eyebrow">02 / New simulation · 2,048 symbols</div>
+<h2>Slide a QPSK packet across the notch</h2>
+<p>Our UCF filter study targeted 38 GHz. The original 10 mm guide supports several modes there. For this thought experiment I narrow the guide to 6 × 3 mm, keep the 50 mm path, and add a 50 Ω shunt resonator. The new circuit illustrates a notch without claiming to reproduce our ferrite model.</p>
+<div class="pills presets"><button data-case="clear">Clear band</button><button data-case="edge">Near edge</button><button data-case="center">Center hit</button><button id="restore">Reset</button></div>
+<div class="bench radio">
+<div class="view">
+<div class="topline"><span>Two-port response / dB</span><span id="center-label"></span></div>
+<canvas width="1120" height="460" id="sweep" aria-label="Magnitudes of transmission and reflection with shaded QPSK band. Drag to set carrier frequency or use the Carrier slider."></canvas>
+<div class="key"><span>S₂₁ transmitted</span><span class="orange">S₁₁ reflected</span><span class="blue">Signal band</span></div>
+<div class="data" id="metrics" aria-live="polite"></div>
+<div class="scatter"><canvas width="540" height="540" id="iq" aria-label="Received QPSK constellation with reference symbols marked by crosses and mistakes in amber"></canvas>
+<div><h3 id="packet-title">Receiver decisions</h3><p id="insight"></p><p class="foot" id="compare"></p><div class="key"><span>Correct</span><span class="orange">Wrong quadrant</span></div></div>
+</div>
+</div>
+<div class="controls">
+<label for="carrier">Carrier <output id="carrier-out"></output></label><input id="carrier" type="range" min="35" max="41" step=".01" value="38.28">
+<label for="rate">Symbol rate <output id="rate-out"></output></label><input id="rate" type="range" min="50" max="1000" step="25" value="400">
+<label for="db">Eᵦ/N₀ before loss <output id="db-out"></output></label><input id="db" type="range" min="0" max="24" step="1" value="12">
+<label><input type="checkbox" id="quiet"> Disable noise</label>
+<hr><label><input type="checkbox" id="enabled" checked> Insert notch</label>
+<label for="center">Resonance <output id="center-out"></output></label><input id="center" type="range" min="36" max="40" step=".01" value="38">
+<label for="inductance">Series L <output id="inductance-out"></output></label><input id="inductance" type="range" min="1" max="8" step=".1" value="4">
+<label for="resistance">Series R <output id="resistance-out"></output></label><input id="resistance" type="range" min=".2" max="10" step=".1" value=".8">
+<div class="foot" id="capacitor"></div>
+<div class="actions"><button id="sweep-save">Export RF sweep ↓</button><button id="packet-save">Export received I/Q ↓</button></div>
+</div>
+</div>
+<p class="foot">Drag across the sweep or use the carrier slider to move the signal between 35 and 41 GHz. Shading spans the raised-cosine support. The constellation adjusts its scale to include every symbol. Crosses mark ideal decisions. Each test reuses the same packet and the same noise draws. A zero count on 4,096 bits can still occur when the underlying error probability is positive.</p>
+</section>
+<section id="method">
+<div class="eyebrow">03 / Model and evidence</div>
+<h2>What the numbers mean</h2>
+<div class="audit">
+<div>
+<h3>The original design</h3>
+<p>Eli Couture, Nicolas Sayed and I studied a shielded coplanar structure with a barium hexaferrite film in EEE 5555. Our ADS comparison put both simulated notches below −30 dB at 38 GHz. Their responses diverged above 42 GHz. The rectangular waveguide was a separate HFSS project.</p>
+<p><a href="../assets/evidence/filter-brief.pdf">Original team study brief ↗</a> · <a href="../notes/rf.html">Filter design note ↗</a></p>
+<p><a href="../index.html#project-qpsk">Compare receiver timing ↗</a> · <a href="model.js">Inspect the numerical model ↗</a> · <a href="model.test.cjs" download>Download model tests ↓</a></p>
+</div>
+<figure><a href="../assets/evidence/sa-BandStopComparison.png"><img loading="lazy" src="../assets/evidence/sa-BandStopComparison.png" alt="Original ADS comparison of simulated notch-filter responses"></a><figcaption>2024 team simulations · Separate from the adjustable circuit above</figcaption></figure>
+</div>
+<details open><summary>Waveguide calculation and validation</summary>
+<p>With the saved air parameters εᵣ = 1.0006 and μᵣ = 1.0000004, let v = c / √(εᵣμᵣ). For sides a and b the modal cutoff is fᶜ = (v/2) √[(m/a)² + (n/b)²]. Above cutoff β = (2π/v) √(f² − fᶜ²) and vᵍ = v √[1 − (fᶜ/f)²]. Below it, replace β with a decay constant α from the reversed difference. A decaying field is not a two-port insertion-loss measurement.</p>
+<p>Inside the single-mode interval from 14.985 to 29.970 GHz, only TE₁₀ propagates. The HFSS 15 GHz adaptive solve stopped at pass three with 1,844 elements and maximum ΔS magnitude 0.00856 against a target of 0.02. That is a mesh check at one frequency. For the independent phase check I used row 6, column 1 of each 10 × 10 modal matrix in one-based indexing. A constant 180° reversal aligns the port signs. The residual is the wrapped angle of −S₂₁ exp(jβℓ). No frequency-dependent phase correction was fitted.</p>
+<p><a href="https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electro-Optics/Book%3A_Electromagnetics_II_%28Ellingson%29/06%3A_Waveguides/6.10%3A_Rectangular_Waveguide-_Propagation_Characteristics">Ellingson · Rectangular waveguide propagation ↗</a></p>
+</details>
+<details><summary>Notch synthesis and power balance</summary>
+<p>For a branch of impedance Z = R + j(ωL − 1/ωC), current conservation at the junction gives S₂₁ = 2Z / (2Z + 50) and S₁₁ = S₂₁ − 1. The model tunes C = 1 / (ω₀²L). The reflected, transmitted and dissipated fractions sum to one. The slider sets an ideal equivalent inductance. No component parasitics, magnetic tuning law or transition loss are included.</p>
+</details>
+<details><summary>Pulse shaping, noise and equalization</summary>
+<p>Map the two sign bits to (±1 ± j)/√2. A periodic packet permits circular convolution, so there are no burst edges. A root-raised-cosine transmitter and matched receiver give a raised-cosine product with roll-off 0.35. At each symbol-rate DFT bin, sum the two overlapping replicas of that product weighted by complex S₂₁ and guide propagation. Remove the ideal guide phase and first-order delay at the carrier. The transitions between the guide and matched network are ideal.</p>
+<p>After inverse FFT, add Gaussian receiver noise of variance 1/(4γ) per axis for pre-loss γ = Eᵦ/N₀ in linear units. Each detector sample is divided by the complex mean of the sampled response, removing one common gain and phase. Residual dispersion and noise remain. RMS error vector magnitude is 100 √mean(|received − ideal|²) percent for unit-energy symbols. Data are synthetic and deterministic. No carrier drift, coding or adaptive equalizer is included.</p>
+<p><a href="https://www.mathworks.com/help/comm/ref/raisedcosinetransmitfilter.html">Raised-cosine filter reference ↗</a> · <a href="https://helpfiles.keysight.com/csg/89600B/Webhelp/Subsystems/digdemod/content/digdemod_symtblerrdata_evm.htm">Keysight · Error vector magnitude ↗</a></p>
+</details>
+</section>
+<footer><a href="../index.html">← Portfolio</a><span>Interactive follow-up developed with Codex</span><a href="../notes/index.html">Engineering notes →</a></footer>
+</main></body></html>

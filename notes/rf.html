@@ -14,7 +14,7 @@
 <div class="kicker">Note 06 <i>/</i> 38 GHz Notch Filter</div>
 <h1>A useful resonance in the wrong filter</h1>
 <p class="deck">Our first band-pass design lost roughly 5 dB in the band we wanted to preserve. The same resonator became useful when we changed the objective to rejecting a narrow band.</p>
-<div class="row"><a href="../index.html#project-rf">Open project ↗</a><a href="#sources">Sources ↓</a><button id="print">Print / PDF</button></div>
+<div class="row"><a href="../index.html#project-rf">Open project ↗</a><a href="../rf/index.html">RF lab ↗</a> <a href="#sources">Sources ↓</a><button id="print">Print / PDF</button></div>
 </div>
 <div class="spread">
 <section><h2>From field simulation to a circuit</h2><p>We modeled a barium hexaferrite film on a shielded coplanar waveguide in HFSS. We exported one-port reflection data and fitted a lumped RLC network in ADS. Moving the bias from 12,900 to 13,100 Oe shifted the second resonance and gave us another condition for comparing the representations. <a class="ref" href="../assets/evidence/filter-brief.pdf#page=1" aria-label="Source 1 · Couture, Sayed and Meyers · resonator design and bias, p. 1">[1]</a></p><p>The reflection response describes the behavior looking into a port. Building a filter around it introduces a separate question about transmission through the assembled network. A strong resonance on its own gives no guarantee of low insertion loss in a passband.</p>

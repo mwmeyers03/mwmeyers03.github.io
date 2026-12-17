@@ -145,7 +145,7 @@ function showProject(p,fromHash=false){
  if(interactives[p.id])interactives[p.id]($('#interactive'));
  if(p.id==='qpsk')timingDemo($('#interactive'));
  if(p.id==='mixer'){
-   $('.case-meta').insertAdjacentHTML('afterend','<div class="open-layouts">'+[['analog','Analog front end'],['adc','ADC / DAC'],['dsp','DSP controller'],['power','Power supply']].map(([key,label])=>'<a href="#board-'+key+'" data-board-open="'+key+'">'+label+' '+icon('out')+'</a>').join('')+'</div>');
+   $('.case-meta').insertAdjacentHTML('afterend','<div class="open-layouts"><a href="mixer/index.html">Trace all four boards →</a>'+[['analog','Analog front end'],['adc','ADC / DAC'],['dsp','DSP controller'],['power','Power supply']].map(([key,label])=>'<a href="#board-'+key+'" data-board-open="'+key+'">'+label+' '+icon('out')+'</a>').join('')+'</div>');
  }
  if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
  $('#nextproject').onclick=()=>{

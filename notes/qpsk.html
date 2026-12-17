@@ -14,7 +14,7 @@
 <div class="kicker">Note 07 <i>/</i> QPSK Transceiver</div>
 <h1>Zero bit errors can be a small sample</h1>
 <p class="deck">A seeded sweep recorded zero errors at 9 dB and one at 10 dB. A simple probability calculation shows why the cleaner channel can still produce the worse count.</p>
-<div class="row"><a href="../index.html#project-qpsk">Open project ↗</a><a href="#sources">Sources ↓</a><button id="print">Print / PDF</button></div>
+<div class="row"><a href="../index.html#project-qpsk">Open project ↗</a><a href="../rf/index.html#link">Test an RF notch ↗</a> <a href="#sources">Sources ↓</a><button id="print">Print / PDF</button></div>
 </div>
 <div class="spread">
 <section><h2>Following the symbols</h2><p>The transmitter forms a complex symbol from each pair of bits, normalizes its energy and inserts seven zero samples between symbols. A 101-tap root-raised-cosine filter shapes each pulse. The receiver uses the same symmetric coefficients before deciding each sign independently. <a class="ref" href="../assets/evidence/qpsk-reproduction.py" aria-label="Source 1 · Download the NumPy reproduction">[1]</a></p><p>At eight samples per symbol, each symmetric filter contributes a delay of 50 samples. The receiver therefore starts at sample 100 and advances by eight. A noiseless assertion verifies the entire transmitted sequence before the noise sweep starts. The reproduction fixes the bit seed at 42 and channel seed at 2026. <a class="ref" href="../assets/evidence/qpsk-reproduction.py" aria-label="Source 1 · Download the NumPy reproduction">[1]</a></p>

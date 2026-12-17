@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coursework &amp; experiments · Michael Meyers</title>
+<meta name="description" content="Filter an image of a real DSP board, fit the response of a modulator and inspect the timing of a serial command. Selected experiments from Michael Meyers’ UCF coursework.">
+<link rel="canonical" href="https://mwmeyers03.github.io/coursework/">
+<link rel="icon" type="image/svg+xml" href="../assets/mm.svg"><link rel="stylesheet" href="course.css">
+<script defer src="../pcb-data.js"></script><script defer src="experiments.js"></script>
+</head>
+<body>
+<header><div class="wrap"><a href="../index.html" class="brand"><img src="../assets/mm.svg" alt="" width="47"> Michael Meyers</a><nav><a href="../notes/index.html">Notes</a><a href="../rf/index.html">RF lab ↗</a><a href="../index.html">Portfolio ↗</a></nav></div></header>
+<main class="wrap">
+<div class="intro"><div class="kicker">University of Central Florida · Selected coursework</div>
+<h1>From bits to boards</h1>
+<p>Can a filter remove speckles without erasing a copper trace? How far can one volt shift an oscillator frequency? I revisited my lab reports and code to build these experiments.</p>
+<p class="fine">The browser models are new. I’ve labeled the original bench readings and course results separately.</p></div>
+<nav class="index" aria-label="Experiments">
+<a href="#vision">Image processing</a><a href="#radio">AM &amp; FM</a><a href="#analog">Analog</a><a href="#mips">MIPS</a><a href="#embedded">MSP430</a><a href="#logic">FPGA</a><a href="#learning">Neural networks</a><a href="#saw">Acoustics</a><a href="#field">Magnetometry</a></nav>
+<section id="vision">
+<div class="kicker">01 / Image processing + CAP 5415 · 2025</div>
+<h2>Can the filter keep a trace intact?</h2>
+<p>In MATLAB I compared fixed and switched median filters on grayscale photographs with 10–50% impulse noise. In a separate Python project I implemented Canny edge detection. Here I connected the two using a drawing of the <a href="../index.html#board-dsp">Mister Mixer DSP board</a>.</p>
+<div class="panel">
+<div class="controls"><label for="density">Impulse noise <output id="densityValue">20%</output><input type="range" min="10" max="50" step="5" value="20" id="density"></label><label for="rule">Denoising rule<select id="rule"><option value="position">Exclude center position</option><option value="value">Exclude matching values</option><option value="median">Median everywhere</option><option value="none">No filtering</option></select></label><button id="repeat">New noise sample</button></div>
+<div class="images"><figure><canvas width="380" height="172" id="noisy" aria-label="Noisy PCB drawing"></canvas><figcaption>01 · Corrupted input</figcaption></figure>
+<figure><canvas width="380" height="172" id="clean" aria-label="Filtered drawing"></canvas><figcaption>02 · Restored image</figcaption></figure>
+<figure><canvas width="380" height="172" id="edges" aria-label="Detected boundaries"></canvas><figcaption>03 · Canny edges</figcaption></figure></div>
+<div class="readings" id="imageNumbers" aria-live="polite"></div>
+<details><summary>How the two switching rules differ</summary>
+<p>My report describes excluding the center pixel in each 3 × 3 window. My MATLAB file actually excluded <em>every</em> pixel equal to the center. That matters on a uniform board where many pixels match. Try both settings on the same noise sample. Each replaces the center with the full median only if exclusion reduces sample variance.</p>
+<p>This reconstruction uses replicated edges, one pass, and a seeded noise mask. The reference raster uses the front tracks, pads and vias, with minimum widths for readability. SNR compares the clean drawing’s squared energy with the squared residual. Edge F1 measures exact pixel agreement with Canny on the clean drawing. Thin traces can disappear even when SNR improves.</p>
+<p>The detector uses separable Gaussian smoothing and derivative kernels, four-direction non-maximum suppression, then eight-connected hysteresis. It cannot verify electrical continuity. The underlying KiCad netlist remains the source for connectivity.</p></details></div>
+<div class="related"><a href="../notes/restoration.html">Wiener restoration →</a><a href="../notes/compression.html">Fourier &amp; Haar →</a><a href="../notes/color-transfer.html">Color transfer →</a></div>
+</section>
+<section id="radio">
+<div class="kicker">02 / EEE 3552C · Team study · 2023</div>
+<h2>How far can a volt move a carrier?</h2>
+<p>Our lab sequence moved from oscilloscope FFTs and a TL084 low-pass filter to modulation. We compared envelope and synchronous detection with AM. For FM we measured an XR2206 oscillator at seven input voltages and recovered a 2 kHz message with an LM565 phase-locked loop.</p>
+<div class="panel split">
+<div><div class="kicker">FM oscillator · Table 1</div><svg id="fmPlot" viewBox="0 0 480 260" role="img" aria-label="Measured oscillator frequency versus input bias, with a fitted straight line"></svg>
+<div class="legend"><span>Measured</span><span>Least squares</span></div></div>
+<div><label for="bias">DC input <output id="biasValue">3.00 V</output><input id="bias" type="range" min="0" max="6" step=".01" value="3"></label>
+<div id="fmNumbers" class="readings" aria-live="polite"></div><p class="fine">The endpoints give −2.992 kHz/V, close to the slope in our report. The new fit uses all seven points. The amber cursor is an estimate between measurements.</p></div></div>
+<details><summary>Inspect the measurements and the AM comparison</summary><div class="tablebox"><table><tbody id="fmTable"></tbody></table></div>
+<p>The FM loop tracked a 2 kHz sine wave. With a square wave at the same frequency, the timing lined up but the shape changed. Reproducing the corners requires higher harmonics.</p><p>In our AM experiment, changing the detector capacitor affected recovery. Suppressing the carrier also removes the envelope’s sign information. The synchronous detector recovered both the large-carrier and suppressed-carrier cases using a second carrier and a low-pass filter.</p></details>
+<div class="related"><a href="../rf/index.html#link">Try the RF link →</a><a href="../index.html#project-qpsk">Receiver timing →</a></div>
+</section>
+<section id="analog">
+<div class="kicker">03 / EEE 3307C · Electronics · 2023</div>
+<h2>Same bias current, different waveform</h2>
+<div class="split"><div><p>I built a 2N2222 amplifier and checked its DC operating point with and without an emitter bypass capacitor. In the first setup both readings were about 1.04 mA. After rebiasing the stage, the bypassed output looked clipped. Removing the capacitor brought back an inverted sine.</p>
+<p>With the capacitor bypassing the emitter resistor at the signal frequency, the stage loses some local feedback. A larger voltage swing can run out of headroom. DC measurements alone miss this effect.</p>
+<p class="fine">I also worked on team labs covering SPICE, diode rectifiers, transistor bias stability and load-dependent small-signal gain.</p></div>
+<div class="panel"><div class="kicker">Lab 4 · Bench readings</div>
+<table><thead><tr><th>Setup</th><th>I<sub>CQ</sub></th><th>V<sub>CEQ</sub></th></tr></thead><tbody>
+<tr><td>First bias</td><td>1.04 mA</td><td>5.6 V</td></tr>
+<tr><td>Rebiased</td><td>0.90 mA</td><td>~6 V</td></tr>
+<tr><td>Lower R<sub>C</sub></td><td>1.13 mA</td><td>7.2 V</td></tr></tbody></table>
+<p class="fine">The last change reduced collector resistance from 6.2 to 3.2 kΩ. The 12 V supply stayed fixed. These are the rounded values in the report.</p>
+<a href="../index.html#board-analog">Inspect the mixer’s input stages →</a></div></div>
+</section>
+<section id="mips">
+<div class="kicker">04 / EEL 3801 · Computer organization · 2023</div>
+<h2>Why the order of comparisons matters</h2>
+<p>My MIPS projects started with integer arithmetic without native multiply or divide, then moved to comparison costs and floating-point roots. For a string routine I moved frequent letters and lowercase checks earlier. The original worksheet used two different sets of instruction weights. Recompute the totals for the five test strings below.</p>
+<div class="panel">
+<div class="controls"><label for="weights">Instruction cost model<select id="weights"><option value="report">Weights used in the calculations</option><option value="prompt">Weights listed in the question</option><option value="count">Instruction counts only</option></select></label><div class="legend"><span>Before</span><span>Reordered</span></div></div>
+<div id="compare"></div><div id="costNumbers" class="readings" aria-live="polite"></div>
+<p class="fine" id="weightInfo"></p><details><summary>What this calculation can support</summary><p>The report grouped operations as ALU, jump, branch, memory and other. I multiply each recorded group count by its selected weight. The result is a model of the workload. No energy meter was used, and the ranking of comparisons depends on the input text.</p></details></div>
+<details><summary>How the cube-root program converged</summary><p>I extracted and debiased a single-precision exponent for a starting estimate. Each Newton update used x ← (2x + N / x²) / 3. The iteration count was user-controlled. Starting closer to the root reduced the number of corrections needed.</p></details>
+</section>
+<div class="pair">
+<section id="embedded"><div class="kicker">05 / EEL 4742C · 2024</div><h2>An LED command on the wire</h2>
+<p>I programmed timer interrupts and low-power modes, mapped digits to segmented LCD memory and wired terminal commands to the green LED. The UART lab supplied the serial initialization routines.</p>
+<div class="panel"><div class="choices" id="uart"><button aria-pressed="true" data-c="1">Send “1”</button><button aria-pressed="false" data-c="2">Send “2”</button></div>
+<svg viewBox="0 0 420 123" role="img" aria-label="UART frame, least significant bit first" id="frame"></svg><p id="uartNumbers" class="fine" aria-live="polite"></p>
+<p class="fine">Browser reconstruction at 9,600 baud, eight data bits, no parity and one stop bit.</p></div>
+<a href="../notes/msp430.html">Explore the I²C, ADC and SPI labs →</a></section>
+<section id="logic"><div class="kicker">06 / EEE 3342C · 2022</div><h2>Watch the carry propagate</h2>
+<p>I compared a three-bit adder in simulation and on a Basys 3 FPGA. Related exercises covered gate-level schematics, Verilog, multiplexer testbenches, gated latches and edge-triggered storage.</p>
+<div class="panel"><div class="fields"><label for="addA">A <output id="aval">5</output><input type="range" min="0" max="7" value="5" id="addA"></label><label for="addB">B <output id="bval">3</output><input id="addB" type="range" min="0" max="7" value="3"></label></div>
+<div id="ripple" aria-live="polite"></div><p id="sum" class="fine"></p>
+<p class="fine">New logic model. Each stage passes its carry to the next higher bit. The final carry supplies bit four.</p></div></section>
+</div>
+<section id="learning"><div class="kicker">07 / CAP 5415 + EEL 6812 · 2025–26</div>
+<h2>Where does a larger model help?</h2>
+<p>I ran five digit-classification variants, then compared autoencoders for reconstruction and nearest neighbors for classification. Each comparison below stays within its own task and dataset. The numbers come from the original reports.</p>
+<div class="panel"><div class="choices" id="results"><button aria-pressed="true">Reconstruction</button><button aria-pressed="false">Digit labels</button><button aria-pressed="false">RGB images</button><button aria-pressed="false">Binary task</button></div><div id="trainText" aria-live="polite"></div></div>
+<div class="related"><a href="../notes/cnn.html">Transfer learning &amp; YOLO →</a><a href="../notes/reber.html">Sequence models &amp; VAEs →</a><a href="../notes/color.html">Colorization →</a></div></section>
+<div class="pair">
+<section id="saw"><div class="kicker">08 / EEE 5555 · 2024</div><h2>From stiffness to waves</h2><p>The MATLAB exercise for surface acoustic waves starts from Young’s modulus and Poisson’s ratio. The isotropic matrix has just three distinct nonzero entries. Explore the shear term below.</p>
+<div class="panel"><label for="poisson">Poisson’s ratio <output id="nu">0.28</output><input type="range" id="poisson" min=".15" max=".40" step=".01" value=".28"></label><div id="stiffness" aria-live="polite"></div><p class="fine">Fixed E = 100 GPa. C₄₄ = E / [2(1 + ν)]. This simplified material model cannot predict the frequency of a fabricated device.</p></div>
+<a href="../rf/index.html#waveguide">Compare electromagnetic waveguide modes →</a></section>
+<section id="field"><div class="kicker">09 / Physics · Team study</div><h2>Where does the field fall fastest?</h2><p>I helped collect magnetometer readings and analyzed how the field changed with distance. Each point below is the mean of ten readings. Select a point to see the spread.</p>
+<div class="panel"><div id="distances" class="choices" aria-label="Distance from magnetometer"></div>
+<svg id="fieldPlot" viewBox="0 0 425 190" role="img" aria-label="Mean magnetic field against distance on a linear scale"></svg><div id="fieldNumbers" class="readings" aria-live="polite"></div><p class="fine">Distance is relative to the lab’s zero position. Five positions are too few to establish a universal falloff law or separate background field from sensor offset.</p></div></section>
+</div>
+<section class="end"><div class="kicker">Continue exploring</div><h2>Geometry, sound and hardware</h2><p>In CAP 6419 I studied why points on a single line leave a planar transformation underdetermined. The rectification project takes that idea to a tiled floor, using lines in different directions and a medallion as a geometric check.</p>
+<div class="related"><a href="../notes/perspective.html">Perspective correction →</a><a href="../notes/camera.html">Pose estimation →</a><a href="../notes/room.html">Room acoustics →</a><a href="../notes/sensor.html">Sensor electronics →</a><a href="../notes/index.html">All notes →</a></div></section>
+</main><footer class="wrap"><a href="../index.html">← Portfolio</a><a href="#">Back to top ↑</a></footer></body></html>

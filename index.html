@@ -26,6 +26,9 @@
   <script defer src="discovery.js"></script>
   <script defer src="portfolio.js"></script>
   <script defer src="pcb-data.js"></script>
+  <script defer src="board-model.js"></script>
+  <script defer src="mixer/routes.js"></script>
+  <script defer src="mixer/assembly.js"></script>
   <script defer src="board.js"></script>
   <script defer src="lab/lab.js"></script>
 </head>
@@ -70,7 +73,8 @@
       <section class="exhibit" aria-label="Interactive portfolio">
         <div class="pcb" id="pcb">
           <div id="layout-tabs" role="group" aria-label="Mister Mixer boards">
-            <button data-layout="dsp" aria-pressed="true">DSP</button>
+            <button data-layout="system" aria-pressed="true">Mixer</button>
+            <button data-layout="dsp" aria-pressed="false">DSP</button>
             <button data-layout="analog" aria-pressed="false">Analog</button>
             <button data-layout="adc" aria-pressed="false">ADC / DAC</button>
             <button data-layout="power" aria-pressed="false">Power</button>
@@ -107,6 +111,7 @@
               <p id="connection"></p><div id="endpoints"></div>
               <button id="ribbon" hidden></button>
               <div id="shortcuts" role="group" aria-label="Featured nets"></div>
+              <a class="text-link" href="mixer/index.html">Trace the full mixer →</a>
               <button id="mixer-case" class="button fill">View mixer project <svg><use href="#out"/></svg></button>
               <p class="concept"><a id="board-source" target="_blank" rel="noopener">KiCad source ↗</a> · <span id="board-dims"></span><br>I led the PCB layout for our four-board mixer. Package models and lettering are illustrative. Highlights project both sides. Lengths exclude pours and via depth.</p>
             </aside>
@@ -142,6 +147,11 @@
       </section>
     </div>
   </section>
+  <div class="wrap explore" role="group" aria-label="Interactive projects">
+    <a href="mixer/index.html"><span>01</span><div><b>Trace the mixer ↗</b><small>Four boards, from input to output</small></div></a>
+    <a href="rf/index.html"><span>02</span><div><b>Explore the RF lab ↗</b><small>Send QPSK through a 38 GHz notch</small></div></a>
+    <a href="coursework/index.html"><span>03</span><div><b>Browse coursework ↗</b><small>Circuits, computer vision and more</small></div></a>
+  </div>
   <section id="projects" class="wrap section">
     <div class="heading"><h2>Selected projects</h2>
       <div class="filters" role="group" aria-label="Filter projects">
@@ -168,7 +178,7 @@
     </div>
   </section>
   <section id="education" class="wrap section">
-    <div class="heading"><h2>Education &amp; skills</h2></div>
+    <div class="heading"><h2>Education &amp; skills</h2><a class="text-link" href="coursework/index.html">Coursework <svg><use href="#arrow"/></svg></a></div>
     <div class="study">
       <div><h3>University of Central Florida</h3>
         <div class="degree"><time>Dec 2026 · GPA 4.0</time><h4>M.S. Electrical Engineering</h4><p>Digital signal processing, communication theory, surface acoustic wave devices, and 3D computer vision.</p></div>

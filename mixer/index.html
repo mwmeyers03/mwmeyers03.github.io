@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mister Mixer · Trace the signal · Michael Meyers</title>
+<meta name="description" content="Follow one of eight mixer channels across four KiCad boards, through the STM32 audio processor and back to the line or headphone outputs.">
+<link rel="canonical" href="https://mwmeyers03.github.io/mixer/">
+<link rel="icon" href="../assets/mm.svg">
+<link rel="stylesheet" href="mixer.css">
+<script defer src="../three.min.js"></script>
+<script defer src="../pcb-data.js"></script>
+<script defer src="../board-model.js"></script>
+<script defer src="routes.js"></script>
+<script defer src="assembly.js"></script>
+<script defer src="controller.js"></script>
+</head>
+<body>
+<header><a href="../index.html"><img src="../assets/mm.svg" width="53" alt="Michael Meyers"> <span>Portfolio</span></a>
+<nav><a href="../index.html#project-mixer">Project</a><a href="../notes/mixer.html">Bench tests</a><a href="#build">Build ↘</a></nav></header>
+<main>
+<div class="title"><div><div class="eyebrow">UCF · Senior design · Group 14</div><h1>Mister Mixer</h1></div>
+<p>I led PCB layout for this eight-channel mixer. Pick an input and follow the signal through the hardware we built.</p></div>
+<section class="console" aria-label="Mixer assembly">
+<div class="topline">
+<div class="modes" role="group" aria-label="Layout"><button id="spread" aria-pressed="true">Spread out</button><button id="stack" aria-pressed="false">Stacked</button></div>
+<div class="tools"><button id="top">Top view</button><button id="names" aria-pressed="true">Labels</button><button id="signal" aria-pressed="true">Path</button><button id="reset">Reset view</button></div>
+</div>
+<div class="stage">
+<div class="figure">
+<div id="viewport"><canvas id="mixer" tabindex="0" aria-label="Four mixer boards. Rotate by dragging or using the arrow keys. Shift and drag to pan."></canvas>
+<canvas aria-hidden="true" id="overlay"></canvas>
+<div id="loader">Assembling four layouts…</div>
+<div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
+</div>
+<div class="key"><span>Analog</span><span>Digital</span><span>Supply</span><span>Functional link</span></div>
+</div>
+<aside>
+<div class="eyebrow">Signal path</div>
+<div class="modes" id="routes" role="group" aria-label="Route"><button data-mode="audio" aria-pressed="true">Audio</button><button data-mode="power" aria-pressed="false">Preamp rail</button><button data-mode="phantom" aria-pressed="false">Phantom</button></div>
+<div class="selectors"><label>Input<select id="channel"></select></label><label>Destination<select id="output">
+<option value="left">Left line</option><option value="right">Right line</option><option value="hp-left">Headphones L</option><option value="hp-right">Headphones R</option>
+</select></label></div>
+<div id="summary" aria-live="polite"></div>
+<div class="transport"><button id="prev" aria-label="Previous step">←</button><button id="play">▶ Trace path</button><button id="next" aria-label="Next step">→</button></div>
+<div class="secondary"><button id="fit">Focus stage</button><button id="all">Full path</button><button id="share">Copy link</button></div>
+</aside>
+</div>
+<div id="steps" role="group" aria-label="Trace stages"></div>
+</section>
+<p class="help" id="help">Drag to rotate · Shift + drag to pan · Scroll to zoom · Choose a stage to inspect its pins</p>
+<section id="connections">
+<div class="eyebrow">From the layout</div><h2>Pin by pin</h2>
+<p>Solid traces follow board tracks or connector links. Dashes show a component function or inferred power wiring. Select any pin pair to focus its stage. The moving marker indicates direction, with time slowed for clarity.</p>
+<div id="terminals"></div>
+</section>
+<section id="build">
+<figure><a href="../assets/evidence/160-0.jpg"><img loading="lazy" src="../assets/evidence/160-0.jpg" alt="The working mixer with the control display, analog inputs along the back and the processor mounted above the converter board."></a><figcaption>Group 14 · Final report, figure 8.9</figcaption></figure>
+<div>
+<div class="eyebrow">Assembly notes</div><h2>From the bench</h2>
+<p>The first layout put digital conversion beside the analog preamps. After crosstalk surfaced, we separated them. A shielded ribbon now carries eight inputs and two returns with ground between signals.</p>
+<p>In stacked view, the processor sits above the converters. Spread view pulls the processor aside and extends the data header to expose both boards. The model leaves out the touchscreen, Raspberry Pi, enclosure and external supply so you can see the interconnects.</p>
+<p>The layouts determine pin locations, tracks and net names. Component bodies, LEDs, cable bends and board spacing are reconstructions. The highlighted mix is an example. The report records an SPI integration issue that kept the AI feature off the Pi.</p>
+<details><summary>What the design files leave open</summary>
+<p>The J11 and J1 ribbon pin names agree on all 20 positions. The digital paths follow J13 and J4 by matching data pin numbers. The separate power and control headers disagree at pin 3 (J14 reads 3.3V_2 and DSP J1 reads 5V). The model leaves this connection unresolved. No jumper geometry here is a wiring instruction.</p>
+<p>The path finder joins same-net copper where track ends overlap, includes vias and pad contacts and follows a short route between terminals. It omits parallel branches unless highlighted separately. Confirm continuity and timing separately on the hardware.</p></details>
+<p><a href="../assets/evidence/mixer-hardware.pdf">Hardware report ↗</a> · <a href="https://github.com/joshieyu/DigitalAudioMixer/tree/216d16900177022cc69e2584ac604e2f6f6fe3e2">KiCad files ↗</a></p>
+</div></section>
+<footer><a href="../index.html">← Michael Meyers</a><a href="../index.html#board-analog">Inspect individual boards →</a></footer>
+</main>
+</body></html>

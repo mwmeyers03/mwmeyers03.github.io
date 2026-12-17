@@ -118,3 +118,15 @@ body:has(.pcb.wide){overflow:hidden}
 .pcb.wide .board-inventory select{min-width:0;max-width:100%}
 @media(max-width:480px){.wide .inspector-tools button{padding:0 5px}.wide .inspector-tools{padding:6px 2px}}
 @media(max-width:370px){.wide .inspector-tools button{font-size:10px;padding:0 4px}}
+
+@media(max-width:420px){#layout-tabs button{font-size:11px;padding:7px 6px}#layout-tabs{gap:1px}}
+@media(max-width:350px){#layout-tabs button{padding:7px 5px}.pcb:not(.wide) .assembly{top:16%;height:78%}}
+.explore{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.explore a{display:flex;align-items:baseline;gap:16px;padding:26px 0}
+.explore span{font:var(--mono);color:var(--accent)}
+.explore b{font-size:16px;font-weight:550;letter-spacing:-.02em}
+.explore small{display:block;color:var(--sub);font-size:14px;margin-top:4px}
+.explore a:hover b,.explore a:focus-visible b{color:var(--accent)}
+@media(max-width:1000px){.explore small{font-size:12px}.explore a{gap:8px}.explore b{font-size:14px}}
+@media(max-width:800px){.explore small{display:none}}
+@media(max-width:650px){.explore{grid-template-columns:1fr}.explore a{padding:12px 0;gap:14px}.explore a+a{border-top:1px solid var(--line)}.explore small{display:block;margin-top:1px}.explore+#projects{padding-top:32px}}

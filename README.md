@@ -4,7 +4,7 @@ Open `index.html` in a modern browser or serve this directory from a static host
 
 ## Trace a channel through Mister Mixer
 
-I led PCB layout for the UCF Group 14 mixer. The [four-board viewer](https://mwmeyers03.github.io/#board-analog) uses our [KiCad files at revision 216d169](https://github.com/joshieyu/DigitalAudioMixer/tree/216d16900177022cc69e2584ac604e2f6f6fe3e2). The board outlines match the Edge Cuts files in each corresponding production archive.
+I led PCB layout for the UCF Group 14 mixer. The [four-board viewer](https://mwmeyers03.github.io/mixer/) uses our [KiCad files at revision 216d169](https://github.com/joshieyu/DigitalAudioMixer/tree/216d16900177022cc69e2584ac604e2f6f6fe3e2). The board outlines match the Edge Cuts files in each corresponding production archive.
 
 | Assembly | Size in mm | Footprints | Track segments | Vias |
 |---|---:|---:|---:|---:|
@@ -13,9 +13,19 @@ I led PCB layout for the UCF Group 14 mixer. The [four-board viewer](https://mwm
 | [DSP controller](https://mwmeyers03.github.io/#board-dsp) | 130.825 × 58.775 | 46 | 467 | 91 |
 | [Power supply](https://mwmeyers03.github.io/#board-power) | 65.25 × 45 | 42 | 180 | 180 |
 
-Start on U16 and select AIN_1. The output of the SSM2019 reaches J11 pin 1 on the analog board. Use **Follow AIN_1** to jump to the mating J1 pin on the converter board. Pins 17 and 19 bring the stereo outputs back. **Find part** centers the selected footprint. Use Shift and drag to pan. **Back** shows the underside. The highlighted route projects both copper sides onto the visible face. **Layers** separates the four copper layers and the components. Use arrow keys to rotate and Escape to exit. Without WebGL the viewer draws a local 2D map.
+Choose any of the eight inputs and a left or right line or headphone destination. **Trace path** follows the selected channel through the analog front end, ribbon, converters, STM32 and analog return. Select a pin link to open that net in the board inspector. **Stacked** places the DSP over the converter board. The power board has separate views for the positive preamp rail and four phantom feeds. The J14 to J1 pin 3 supply label differs between layouts. The model leaves it unresolved.
+
+In the [individual analog layout](https://mwmeyers03.github.io/#board-analog), start on U16 and select AIN_1. The output of the SSM2019 reaches J11 pin 1 on the analog board. Use **Follow AIN_1** to jump to the mating J1 pin on the converter board. Pins 17 and 19 bring the stereo outputs back. **Find part** centers the selected footprint. Use Shift and drag to pan. **Back** shows the underside. The highlighted route projects both copper sides onto the visible face. **Layers** separates the four copper layers and the components. Use arrow keys to rotate and Escape to exit. Without WebGL the viewer draws a local 2D map.
 
 The archive menu also exposes a combined audio layout and a DSP variant. These are separate design files. The four-board counts exclude both variants. Counts include mounting footprints. Routed lengths exclude via depth, planes and cables. Copper contours are quantized to 0.01 mm. Package bodies and silkscreen are illustrative. The source files are authoritative for engineering use.
+
+## Coursework and RF
+
+[Coursework](https://mwmeyers03.github.io/coursework/) connects nine topics to the case studies. Run a switching median filter on DSP board artwork, compare Canny edges, fit VCO measurements or change the cost model for a MIPS program. Text distinguishes original results, group work and new demonstrations.
+
+The [RF lab](https://mwmeyers03.github.io/rf/) compares 34 archived HFSS transmission phases with a waveguide calculation. The separate QPSK experiment uses a synthetic notch and fixed noise for repeatable comparisons. Run `node --test rf/model.test.cjs` to check the model.
+
+[![Synthetic QPSK packet near the notch](rf/preview.svg)](https://mwmeyers03.github.io/rf/#link)
 
 ## Project records
 
@@ -28,7 +38,7 @@ The AcousticLens studio works with an included sample. Live microphone input req
 The [technical notes](notes/index.html) pair all twelve case studies and the sixteen original reports, extracts, slides and briefs with seventeen follow-up analyses. Each article is static HTML with its own references. Browser calculations live in `notes/instruments.js`. The chart export reflects the selected settings. The printable layout keeps the current figure. Update `notes-map.js` when changing the report-to-article links. The [mixer audit](notes/mixer.html) preserves the reported SNR column and independently recomputes the ratios from Table 9.2.
 
 - Edit the profile and timeline in `index.html`. Edit project and library metadata in `projects.js`.
-- The viewer in `board.js` reads `pcb-data.js`. Project visualizations in `portfolio.js` use `records.js` and `assets/evidence/`.
+- The two viewers share `board-model.js` and `pcb-data.js`. Run `node tools/verify.cjs` to check all 44 paths in `mixer/routes.js` and the portfolio assets. Project visualizations in `portfolio.js` use `records.js` and `assets/evidence/`.
 - Keep the public résumé, preview image and metadata URLs up to date when changing hosts.
 - Three.js, Inter, Space Grotesk and IBM Plex Mono are distributed with license files in `assets/`.
 

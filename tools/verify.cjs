@@ -43,6 +43,37 @@ for (const [id,expected] of Object.entries({analog:[235,1392,277],adc:[106,694,1
     }
     for(const layer of ['In1.Cu','In2.Cu'])assert(b.planes.some(([s])=>s===layer));
 }
+const paths=vm.runInNewContext(read('pcb-data.js')+'\n'+read('mixer/routes.js')+';MixerPath');
+function checkPath(ch,out,mode,count){
+    const stages=paths.route(ch,out,mode);
+    assert.equal(stages.length,count);
+    let previous;
+    for(const stage of stages){
+        assert(stage.lines.length);
+        if(previous)assert.equal(previous,stage.lines[0].a.key);
+        previous=stage.lines.at(-1).b.key;
+        for(const edge of [stage.lines,...stage.other].flat()){
+            const {kind,a,b,points}=edge;
+            assert.notEqual(kind,'zone',a.key+' to '+b.key);
+            if(kind==='track'){
+                assert.equal(a.net,b.net);
+                assert(points.length>1&&points.flat().every(Number.isFinite));
+            }else if(kind==='device')assert.equal(a.ref,b.ref);
+            else if(kind==='ribbon'||kind==='header')assert.equal(a.pad,b.pad);
+        }
+    }
+    if(mode==='audio'){
+        assert.equal(stages[2].lines[0].a.label,'AIN_'+ch);
+        const jack={'hp-left':'J2.3','hp-right':'J2.4',left:'J1.4',right:'J21.4'}[out];
+        assert.equal(previous,'A.'+jack);
+    }
+}
+for(let ch=1;ch<=8;ch++){
+    for(const out of ['left','right','hp-left','hp-right'])checkPath(ch,out,'audio',10);
+    checkPath(ch,'left','power',4);
+    if(ch<=4)checkPath(ch,'left','phantom',5);
+}
+console.log('32 audio routes, 8 preamp feeds and 4 phantom feeds verified.');
 function ribbon(id,ref){
     const board=boards[id];
     return Object.fromEntries(board.parts[ref].pads.map(p=>[p[5],board.nets[p[4]]]));
@@ -50,13 +81,28 @@ function ribbon(id,ref){
 const pins=ribbon('analog','J11');
 assert.equal(Object.keys(pins).length,20);
 assert.deepEqual(pins,ribbon('adc','J1'));
+for(const [path,ids] of Object.entries({
+    coursework:['vision','radio','analog','mips','embedded','logic','learning','saw','field'],
+    rf:['waveguide','link','method'],mixer:['build','connections']
+})){
+    const html=read(path+'/index.html');
+    assert(read('index.html').includes('href="'+path+'/index.html"'));
+    for(const id of ids)assert(html.includes('id="'+id+'"'),path+' missing #'+id);
+}
+const phases=load('rf/residuals.js','residuals');
+const cutoff=require('../rf/model.js').guide(23).fc;
+assert.equal(phases.length,34);
+const single=phases.filter(([f])=>f>cutoff&&f<2*cutoff).map(([,deg])=>Math.abs(deg)).sort((a,b)=>a-b);
+assert.equal(single.length,14);
+assert.equal(((single[6]+single[7])/2).toFixed(2),'0.35');
+assert.equal(single.at(-1).toFixed(2),'1.45');
 const csv=read('assets/evidence/timing.csv').trim().split(/\r?\n/).slice(1);
 assert.equal(rows.length,60);
 assert.equal(csv.length,rows.length);
 csv.forEach((line,i)=>assert.deepEqual([0,1,2,4,6,11].map(k=>Number(line.split(',')[k])),Array.from(rows[i])));
 console.log(assets.size,'local paths,',projects.length,'projects,',titles.length,'notes,',papers.length,'PDFs, six board layouts, 20 ribbon pins and 60 timing cases verified.');
 if (process.argv.includes('--live')){
-    const queue=[...new Set([...assets,...[...files].filter(path=>/^(?:assets|notes|acoustic-lens|lab|projects)\/.+\.[a-z0-9]+$/i.test(path))])];
+    const queue=[...new Set([...assets,...[...files].filter(path=>/^(?:assets|notes|acoustic-lens|lab|projects|mixer|rf|coursework)\/.+\.[a-z0-9]+$/i.test(path))])];
     const count=queue.length;
     const normalize=s=>s.replaceAll('\r','');
     async function verify(file) {

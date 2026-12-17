@@ -14,7 +14,7 @@
 <div class="kicker">Note 01 <i>/</i> Mister Mixer</div>
 <h1>What ten scope readings tell us about the mixer</h1>
 <p class="deck">The ten latency readings clustered within half a millisecond. A separate check of the noise table turned up a discrepancy worth resolving before quoting a single signal-to-noise figure.</p>
-<div class="row"><a href="../index.html#project-mixer">Open project ↗</a><a href="#sources">Sources ↓</a><button id="print">Print / PDF</button></div>
+<div class="row"><a href="../index.html#project-mixer">Open project ↗</a><a href="../mixer/index.html">Trace a channel ↗</a> <a href="#sources">Sources ↓</a><button id="print">Print / PDF</button></div>
 </div>
 <div class="spread">
 <section><h2>Separating the signal path</h2><p>Our five-person capstone team split the mixer across four boards. I led hardware design and PCB layout, with Joshua Yu leading DSP. The first revision coupled digital activity into the analog path. Moving the preamps away from the converters gave us a clearer boundary for probing. We removed redundant output capacitance after observing oscillation and added test points near the preamps. <a class="ref" href="../assets/evidence/mixer-hardware.pdf#page=17" aria-label="Source 1 · Capstone excerpt · hardware changes, pp. 17–18 and team roles, pp. 21–22">[1]</a></p><p>For the timing test we compared a 10 Hz, 1.5 Vpp sine at the input and output. Ten readings span 10.5289 to 10.9751 ms. The mean is 10.76362 ms and the span is 0.4462 ms. Even the shortest reading is above 10 ms. A 10 Hz sine repeats every 100 ms, so phase alone cannot distinguish additional whole periods. <a class="ref" href="../assets/evidence/mixer-hardware.pdf#page=15" aria-label="Source 2 · Latency method and Table 9.3 · pp. 15–17">[2]</a></p>

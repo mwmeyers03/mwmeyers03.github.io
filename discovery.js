@@ -161,6 +161,20 @@ function showFinder(){
       return ['Mixer PCB',title,'#board-'+id,'KiCad hardware '+Object.entries(mixerBoards[id].parts).map(([ref,x])=>ref+' '+x.v).join(' ')]
    }),
    ...projects.map(p=>['Project',p.title,'#project-'+p.id,[p.type,p.date,p.intro,p.summary,p.tags,p.categories,p.detail].join(' ')]),
+   ['Mixer','Trace all four boards','mixer/index.html','Mister Mixer KiCad XLR ribbon PCM1865 phantom power'],
+   ['RF lab','QPSK through a tunable 38 GHz notch','rf/index.html#link','EEE 5555 filter BER constellation'],
+   ['RF lab','Waveguide phase vs HFSS','rf/index.html#waveguide','Ansys cutoff TE10 dispersion'],
+   ...[
+     ['vision','Denoise a PCB and detect its edges','Canny MATLAB image processing switched median filter'],
+     ['radio','Spectra, AM and FM','EEE 3552C Fourier VCO low pass active filter'],
+     ['analog','Transistor bias and clipping','EEE 3307C 2N2222 amplifier diode'],
+     ['mips','MIPS instruction counts','EEL 3801 strings cube roots energy arithmetic Newton'],
+     ['embedded','MSP430 timer and serial interface','UART LCD LED interrupt embedded'],
+     ['logic','FPGA carry chain','EEE 3342C latch flip flop Basys 3 adder'],
+     ['learning','Classification and reconstruction','CAP 5415 EEL 6812 digit autoencoder k-NN neural network RGB CNN binary machine learning'],
+     ['saw','Elastic stiffness','EEE 5555 surface acoustic waves SAW isotropic'],
+     ['field','Magnetic field vs distance','magnetometry magnetometer']
+   ].map(([key,title,tags])=>['Coursework',title,'coursework/index.html#'+key,tags]),
    ...noteTitles.map(([key,title,subject])=>['Note',title,'notes/'+key+'.html',subject+' '+key]),
    ...library.map(([key,title,year,kind])=>['PDF',title,'assets/evidence/'+key+'.pdf',year+' '+kind]),
    ...Array.from(document.querySelectorAll('#timeline article'),(el,i)=>['Experience',el.querySelector('h3').textContent+' · '+el.querySelector('b').textContent,'#role-'+i,el.textContent])
