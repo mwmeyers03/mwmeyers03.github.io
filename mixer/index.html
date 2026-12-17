@@ -19,7 +19,10 @@
 <script defer src="cabinet.js"></script>
 <script defer src="assembly.js"></script>
 <script defer src="audio.js"></script>
+<script defer src="spectrum.js"></script>
+<script defer src="album-model.js"></script>
 <script defer src="automix.js"></script>
+<script defer src="album/results.js"></script>
 <script defer src="assistant.js"></script>
 <script defer src="desk.js"></script>
 <script defer src="controller.js"></script>
@@ -30,7 +33,7 @@
 <nav><a href="../index.html#project-mixer">Project</a><a href="../notes/mixer.html">Bench tests</a><a href="../cad/index.html">Mechanical CAD ↗</a></nav></header>
 <main>
 <div class="title"><div><div class="eyebrow">UCF · Senior design · Group 14</div><h1>Mister Mixer</h1></div>
-<p>Press Play mix and choose Exploded to follow a channel through the wiring. Try AI auto-mix on the demo or load your own stems and compare the result.</p></div>
+<p>Press Play mix and choose Exploded to trace a channel. Try AI auto-mix on your own stems or <a href="compare.html">compare two mixes with the album master ↗</a></p></div>
 <section class="console" aria-label="Mixer assembly">
 <div class="deskbar">
  <div class="transport-group"><button id="power" aria-label="Mixer power" aria-pressed="true" title="Mixer power">⏻</button><button id="listen">▶ Play mix</button><button id="restart" title="Return to the start" aria-label="Return to the start">↺</button><span id="clock">0:00</span></div>
@@ -43,15 +46,17 @@
  <div class="assist-controls">
   <label>Style <select id="genre" aria-label="Mix style"></select></label>
   <label>Amount <input id="amount" type="range" min="0" max="100" value="85"><output id="amount-out" for="amount">85%</output></label>
+  <label><input type="checkbox" id="names-hint" checked> Use track names</label>
+  <label><input type="checkbox" id="spread-pan" checked> Auto pan</label>
   <label title="Follow sustained changes in the input level"><input type="checkbox" id="ride" checked> Live levels</label>
   <div class="modes"><button id="before" aria-pressed="false">Before</button><button id="after" aria-pressed="true">Auto</button></div>
   <button id="keep">Keep mix</button><button id="undo">Undo</button>
  </div>
- <div class="assist-readout"><span id="mix-result" role="status"></span><button id="show-plan" aria-expanded="false" aria-controls="plan">Review channels ↓</button></div>
+ <div class="assist-readout"><span id="mix-result" role="status"></span><a href="compare.html">Listen to the album test ↗</a><button id="show-plan" aria-expanded="false" aria-controls="plan">Review channels ↓</button></div>
  <div id="plan" hidden>
   <div id="recommendations"></div>
-  <p>Choose a role to correct an estimate. Lock a strip to keep its settings. Manual edits lock that strip during preview. Muted, silent and fully lowered strips are skipped. Pan and the master stay yours.</p>
-  <p>Software extension · A nearest-neighbor model learns instrument roles and level targets from the eight demo stems. Three-band overlap, dynamics and style rules shape EQ, compression and echo. The small training set can misidentify unfamiliar sounds. Set vocals manually. Live levels move up to 4 dB around the preview. Keep mix freezes the current settings. All audio stays on this device.</p>
+  <p>Choose a role to correct an estimate. Lock a strip to keep its settings. Manual edits lock that strip during preview. Muted, silent and fully lowered strips are skipped. Auto pan only moves centered strips. Turn it off to keep your original pan. Master level stays manual.</p>
+  <p>The model learned instrument roles, level targets, broad tonal changes and dynamics from eight songs on one indie album. Use track names reads labels like “lead vox” and “snare” locally. Manual roles take priority. Check unfamiliar sounds and string parts, which were absent from training. Style, masking and echo use separate rules. Live levels move up to 4 dB around the preview. Keep mix freezes the current settings. All audio stays on this device.</p>
  </div>
 </div>
 <div class="topline">
@@ -109,10 +114,11 @@
 <p class="help" id="help">Drag to rotate · Shift + drag to pan · Scroll to zoom · Choose a stage to inspect its pins</p>
 <details class="about-audio"><summary>How to mix and read the signal</summary>
 <p>Play the original four-bar loop or load a local recording into any channel. Audio stays on your device. Each file folds to mono and loops at its own length from the same start time. Load synchronized stems of equal length to keep a multitrack session in time. Large files use more browser memory.</p>
+<p>Real recording examples come from <i>Extraordinary</i> by Tom McKenzie, <a href="https://zenodo.org/records/19683001">AlbumDB</a> by Thomas McKenzie, Eloi Moliner Juanpere and Alec Wright, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The excerpts are grouped into eight mono tracks, trimmed and peak normalized. <a href="compare.html">Listen and compare ↗</a></p>
 <p><b>Load stems</b> starts a new set with up to eight synchronized recordings and mutes unused demo strips. Load audio replaces one channel. <b>AI auto-mix</b> previews changes to all eligible strips. Choose Before and Auto to compare, then Keep mix or Undo. The assistant is a new browser experiment based on the original design goals. It did not ship with the hardware.</p>
 <p>Select a strip and enable Path, or choose Exploded, to follow its copper. Mint is analog and violet is digital. Brightness follows the live input and post-fader levels. Panning selects the illustrated left or right return. Both sides play in stereo. The moving lights show direction at a readable speed. In Exploded, the violet extensions separate the direct ADC-to-DSP header pins for visibility. The power harness supplies the electronics and carries no audio. Choose Pin trace for a step-by-step explanation or a power rail.</p>
 <p>The browser uses three EQ bands at 160 Hz, 1.1 kHz and 5 kHz, a dotted-eighth echo, 4:1 compression, an equal-power pan and a master compressor. This demonstration uses Web Audio. It does not run the STM32 firmware or measure hardware latency. WAV export renders the demo loop or the longest loaded recording (up to five minutes) at 48 kHz with the settings at export time. Reset mix keeps your files.</p></details>
-<div class="assembly-links"><a href="../index.html#project-mixer">Project overview ↗</a><a href="../notes/mixer.html">Bench tests ↗</a><a href="../cad/index.html">Mechanical CAD · panels &amp; fins ↗</a><a href="#build">Compare the bench photo ↓</a><a href="#connections">Pin list ↓</a></div>
+<div class="assembly-links"><a href="compare.html">Blind listening test ↗</a><a href="../index.html#project-mixer">Project overview ↗</a><a href="../notes/mixer.html">Bench tests ↗</a><a href="../cad/index.html">Mechanical CAD · panels &amp; fins ↗</a><a href="#build">Compare the bench photo ↓</a><a href="#connections">Pin list ↓</a></div>
 <section id="connections">
 <div class="eyebrow">From the layout</div><h2>Pin by pin</h2>
 <p>Solid traces follow board tracks or connector links. Dashes show a component function or inferred power wiring. Select any pin pair to focus its stage. The moving marker indicates direction, with time slowed for clarity.</p>

@@ -1,8 +1,5 @@
-// In-browser supervised nearest-neighbour model. The training set comes from
-// the eight labeled reference stems and the levels in their hand-built mix.
-// EQ, compression, echo and the live gain rider are separate DSP policies.
 const AutoMix=(()=>{
- const roles=[...MixerAudio.voices,'Vocal','Other'];
+ const roles=typeof AlbumModel==='undefined'?[]:AlbumModel.names;
  const bands=['low','mid','high'];
  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
  const db=p=>10*Math.log10(Math.max(1e-12,p));
@@ -35,45 +32,44 @@ const AutoMix=(()=>{
    const spectrum=energy.map(e=>e/sum),occupancy=live.length/n;
    const features=[...spectrum.map(v=>Math.max(-40,db(v))/9),crest/8,occupancy,Math.log2(1+mean(live.map(f=>f.cross))/100)];
    const envelope=frames.map(f=>f.p<gate?0:Math.sqrt(f.p));
-   return {rms,crest,peak:db(peak*peak),spectrum,features,occupancy,envelope,duration:span/sr}
+   const {vector,tone}=MixSpectrum.extract(data,sr,from,to,envelope);
+   return {rms,crest,peak:db(peak*peak),spectrum,features,occupancy,envelope,duration:span/sr,vector:[...features,...vector],tone}
  }
- function fit(training){
-   const examples=[],targets=[];
-   training.forEach((buffer,role)=>{
-     const full=measure(buffer);
-     // Pull extreme reference levels toward a common active-window level.
-     const target=.62*(full.rms+MixerAudio.blank(role).db)+.38*(-22);
-     targets.push(target);
-     // The full loop and non-overlapping single- and two-beat-pair excerpts.
-     for(const count of [1,4,8])for(let j=0;j<count;j++){
-       const f=measure(buffer,Math.floor(j*buffer.length/count),Math.floor((j+1)*buffer.length/count));
-       if(f)examples.push({role,target,x:f.features})
+ // Two compact ensembles fitted offline on paired raw and mixed performances.
+ function forest(trees,x){
+   let sum;
+   for(const nodes of trees){
+     let j=0;
+     while(nodes[j][0]>=0){
+       const [col,threshold,right]=nodes[j];
+       j=Math.fround(x[col])<=threshold?j+1:right
      }
-   });
-   targets.push(-19,-23);
-   return function predict(f){
-     const nearest=examples.map(({x,role,target})=>{
-       const d=x.reduce((s,v,j)=>s+(v-f.features[j])**2,0);
-       return {d,role,target,w:1/(.025+d)}
-     }).sort((a,b)=>a.d-b.d).slice(0,7);
-     const votes=roles.map(()=>0);
-     let total=0,value=0;
-     for(const n of nearest){votes[n.role]+=n.w;total+=n.w;value+=n.target*n.w}
-     const score=Math.max(...votes)/total;
-     const role=score<.55||nearest[0].d>2.8?9:votes.indexOf(Math.max(...votes));
-     return {role,score,target:role===9?targets[9]:value/total,targets}
+     const leaf=nodes[j];
+     sum??=Array(leaf.length-1).fill(0);
+     for(let i=1;i<leaf.length;i++)sum[i-1]+=leaf[i]/trees.length
    }
+   return sum
+ }
+ function predict(f,assigned=-1){
+   const votes=forest(AlbumModel.classifier,f.vector);
+   const score=Math.max(...votes),best=votes.indexOf(score);
+   const guess=score<.35?9:best,role=assigned<0?guess:assigned;
+   const features=f.vector.concat(roles.map((_,i)=>Number(i===role)));
+   const [level,bass,mid,air,crest]=forest(AlbumModel.regressor,features);
+   // A low vote share is a reason to back off tone and level decisions.
+   const trust=assigned>=0?1:clamp(score*1.65,.32,1);
+   return {role,score,guess,target:-25+trust*(level+25),tilt:[bass,mid,air].map(n=>n*trust),crest}
  }
  // Profile offsets in dB by role. The lowest-frequency instruments get
  // first claim on the bass band. Voice and lead take priority in the mids.
  const genres={
-   Balanced:[0,0,0,0,0,0,0,0,0,0],
-   Electronic:[2,0,1,2,-1,-2,0,1,0,0],
-   Rock:[1,2,-1,0,-2,2,-2,0,1,0],
-   Acoustic:[-2,-1,-2,-1,1,1,-2,0,2,0],
-   Vocal:[-2,-2,-3,-1,-2,-2,-3,-2,3,-1]
+   Balanced:[0,0,0,0,0,0,0,0,0,0,0],
+   Electronic:[2,0,1,2,-1,-2,0,1,0,0,-1],
+   Rock:[1,2,-1,0,-2,2,-2,0,1,0,-1],
+   Acoustic:[-2,-1,-2,-1,1,1,-2,0,2,0,0],
+   Vocal:[-2,-2,-3,-1,-2,-2,-3,-2,3,-1,0]
  };
- const priority=[[5,1,1],[1,3,3],[0,0,5],[4,1,0],[1,2,2],[1,3,2],[0,1,1],[1,4,3],[0,5,4],[1,2,2]];
+ const priority=[[5,1,1],[1,3,3],[0,0,5],[4,1,0],[1,2,2],[1,3,2],[0,1,1],[1,4,3],[0,5,4],[1,2,2],[0,2,2]];
  function overlap(a,b){
    // Match elapsed time across sources. Short recordings loop on their
    // own clocks. Cosine similarity discounts non-overlapping attacks.
@@ -86,13 +82,13 @@ const AutoMix=(()=>{
    }
    return cross/Math.sqrt(aa*bb+1e-20)
  }
- function recommend(measures,predict,assignments,genre,states,locks){
+ function recommend(measures,assignments,genre,states,locks,spread=true){
    const valid=measures.map((m,i)=>m&&!states[i].mute&&states[i].db>-60);
    const tracks=measures.map((m,i)=>{
      if(!m)return null;
-     const guess=predict(m),assigned=assignments[i]>=0,role=assigned?assignments[i]:guess.role;
-     const target=(assigned?guess.targets[role]:guess.target)+genres[genre][role];
-     return {role,guess:guess.role,requested:target-m.rms,locked:locks[i]||!valid[i]}
+     const result=predict(m,assignments[i]);
+     const target=result.target+genres[genre][result.role];
+     return {...result,requested:target-m.rms,locked:locks[i]||!valid[i]}
    });
    // If a quiet source hits the top of its fader, make room by bringing
    // the other strips down. Limit the influence of a weak/noisy source.
@@ -101,10 +97,19 @@ const AutoMix=(()=>{
      t.db=Math.round(clamp(t.requested-headroom,-45,Math.min(6,-2-measures[i].peak)));
      t.level=measures[i].rms+t.db
    }
+   let balance=0;
+   const sides=new Map();
    return tracks.map((t,i)=>{
      if(!t||t.locked)return t;
      const m=measures[i],r=t.role;
-     const changes={db:t.db};
+     const changes={db:t.db,pan:states[i].pan};
+     if(spread&&changes.pan===0){
+       const distance=[0,3,8].includes(r)?0:Math.min(70,AlbumModel.pan[r]);
+       const sign=sides.has(r)?-sides.get(r):balance>=0?-1:1;
+       sides.set(r,sign);
+       changes.pan=sign*distance
+     }
+     balance+=changes.pan*10**(t.level/20);
      for(const [b,key] of bands.entries()){
        const weight=m.spectrum[b];
        let mask=0;
@@ -114,13 +119,13 @@ const AutoMix=(()=>{
          mask+=overlap(m,measures[j])*Math.sqrt(weight*measures[j].spectrum[b])*clamp(10**(delta/20),.05,2)
        }
        const tone=(genre==='Electronic'&&b===0&&[0,3].includes(r)||genre==='Vocal'&&b===1&&r===8||genre==='Rock'&&b===1&&r===5)?2:0;
-       changes[key]=tone-Math.round(Math.min(4,mask*2.6));
+       changes[key]=clamp(tone+Math.round(t.tilt[b]*.75-Math.min(3,mask*1.9)),-5,4);
      }
      const intensity=({Rock:10,Electronic:6,Acoustic:-12,Vocal:3})[genre]||0;
-     changes.comp=Math.round(clamp(28+2.1*(m.crest-7)+intensity+(r===8?12:0),8,64));
-     changes.echo=Math.round([0,3,0,0,7,10,5,17,10,0][r]*({Rock:.6,Electronic:1.55,Acoustic:.35,Vocal:.58}[genre]||1));
+     changes.comp=Math.round(clamp(24+1.2*(m.crest-7)+3*t.crest+intensity+(r===8?10:0),8,64));
+     changes.echo=Math.round([0,3,0,0,7,10,5,17,10,0,6][r]*({Rock:.6,Electronic:1.55,Acoustic:.35,Vocal:.58}[genre]||1));
      return {...t,changes}
    })
  }
- return {roles,genres,measure,fit,recommend,clamp}
+ return {roles,genres,measure,predict,recommend,clamp}
 })();

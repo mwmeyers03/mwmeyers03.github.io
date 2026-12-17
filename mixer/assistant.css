@@ -40,3 +40,11 @@ body:not(.live) :is(.assist-buttons,#assistant){display:none}
 #master{max-width:40vw}
 }
 @media(max-width:425px){.deskbar{gap:4px}.proposal{grid-template-columns:minmax(0,1fr) 108px 62px}#assistant .modes button,#keep,#undo{padding:5px 7px;font-size:12px}}
+
+#assistant .proposal select{max-width:100%;min-width:0}
+.assist-controls{gap:9px 14px}
+@media(max-width:570px){
+.proposal{grid-template-columns:minmax(0,1fr) 66px}
+.proposal strong{grid-column:1/-1}
+.proposal span{grid-row:3}
+}

@@ -1,11 +1,22 @@
-function mixAssistant({states,names,init,reference,buffers,refresh,notify}){
+function mixAssistant({states,names,init,buffers,refresh,notify}){
  const $=id=>document.getElementById(id);
- const {roles,genres,measure,fit,recommend,clamp}=AutoMix;
- const keys=['db','low','mid','high','comp','echo'];
+ const {roles,genres,measure,recommend,clamp}=AutoMix;
+ const keys=['db','pan','low','mid','high','comp','echo'];
  const capture=()=>states.map(s=>Object.fromEntries(keys.map(k=>[k,s[k]])));
  const snapshot=()=>states.map(s=>({...s}));
+ function hint(name){
+   const n=' '+name.toLowerCase().replace(/[^a-z]+/g,' ')+' ';
+   for(const [id,pattern] of [
+     [10,/ (backing|harmonies|bgv|bvs|choir|back vox|harmony|double) /],
+     [8,/ (vox|vocals?|singer|acapella) /],[0,/ (kick|bd) /],[1,/ (snare|sd) /],
+     [2,/ (hi hat|hats?|hihat|cymbals?|overheads?|perc|shaker) /],[3,/ (bass|sub|bassline) /],
+     [6,/ (violins?|cello|viola|strings) /],[7,/ (lead|solo) /],[5,/ (guitars?|gtr|acoustic|electric) /],[4,/ (piano|keys|synth|organ) /]
+   ])if(pattern.test(n))return id;
+   return -1
+ }
+ const nameRole=i=>$('names-hint').checked?hint(names[i]):-1;
  const assignments=states.map(()=>-1),locks=states.map(()=>false);
- let base=null,baseline,preview,features,predict,plan,after=true;
+ let base=null,baseline,preview,features,plan,after=true;
  let riding=[],ticks=0,previous=0;
  const signed=v=>v>0?'+'+v:String(v);
  const enabled=()=>!!base;
@@ -30,10 +41,11 @@ function mixAssistant({states,names,init,reference,buffers,refresh,notify}){
  function describe(i){
    const t=plan[i],row=rows[i],f=features[i],p=preview[i];
    row.name.textContent=(i+1)+' · '+names[i];row.name.title=names[i];
-   row.role.value=assignments[i];row.role.options[0].textContent=t?'Auto · '+roles[t.guess]:'Estimate';
+   row.role.value=assignments[i];row.role.options[0].textContent=nameRole(i)>=0?'Name · '+roles[nameRole(i)]:t&&f?'Auto · '+roles[t.guess]:'Estimate';
+   row.role.title=f&&t?.score?'Model vote '+Math.round(t.score*100)+'% · Choose a role to override':'';
    row.lock.checked=locks[i];row.role.disabled=locks[i]||!f;
    row.info.textContent=!f?'No active audio':locks[i]?'Locked at '+p.db+' dB':t.locked?'Skipped':
-     Math.round(f.rms)+' dBFS in  ·  Fader '+signed(p.db)+' dB  ·  EQ '+[p.low,p.mid,p.high].map(signed).join(' / ')+'  ·  Comp '+p.comp+'%  ·  Echo '+p.echo+'%';
+     Math.round(f.rms)+' dBFS in  ·  Fader '+signed(p.db)+' dB  ·  Pan '+signed(p.pan)+'  ·  EQ '+[p.low,p.mid,p.high].map(signed).join(' / ')+'  ·  Comp '+p.comp+'%  ·  Echo '+p.echo+'%';
  }
  function message(){
    const n=plan.filter(t=>t?.changes).length;
@@ -44,11 +56,11 @@ function mixAssistant({states,names,init,reference,buffers,refresh,notify}){
    $('before').setAttribute('aria-pressed',String(!after));$('after').setAttribute('aria-pressed',String(after));
    $('keep').disabled=!after;
    states.forEach((s,i)=>Object.assign(s,after?preview[i]:baseline[i]));
-   message();refresh()
+   message();refresh(true)
  }
  function calculate(){
    if(!base)return;
-   plan=recommend(features,predict,assignments,$('genre').value,base,locks);
+   plan=recommend(features,assignments.map((role,i)=>role<0?nameRole(i):role),$('genre').value,base,locks,$('spread-pan').checked);
    $('amount-out').textContent=$('amount').value+'%';
    ticks=0;riding=states.map(()=>({power:0,n:0,offset:0}));
    plan.forEach((t,i)=>{
@@ -73,7 +85,7 @@ function mixAssistant({states,names,init,reference,buffers,refresh,notify}){
  function open(){
    if(enabled()){close(false);return}
    try{
-     init();predict??=fit(reference());
+     init();
      features=buffers().map(b=>measure(b));
      base=snapshot();baseline=capture();preview=capture();locks.fill(false);
      calculate();$('assistant').hidden=false;$('automix').setAttribute('aria-expanded','true');
@@ -84,7 +96,7 @@ function mixAssistant({states,names,init,reference,buffers,refresh,notify}){
  $('lcd-auto').onclick=()=>{open();if(base)$('assistant').scrollIntoView({block:'nearest'})};
  $('before').onclick=()=>listen(false);$('after').onclick=()=>listen(true);
  $('keep').onclick=()=>close(true);$('undo').onclick=()=>close(false);
- $('genre').onchange=$('amount').oninput=$('ride').onchange=calculate;
+ $('genre').onchange=$('amount').oninput=$('ride').onchange=$('spread-pan').onchange=$('names-hint').onchange=calculate;
  $('show-plan').onclick=()=>{
    const p=$('plan');p.hidden=!p.hidden;
    $('show-plan').setAttribute('aria-expanded',String(!p.hidden));$('show-plan').textContent=p.hidden?'Review channels ↓':'Hide channels ↑'

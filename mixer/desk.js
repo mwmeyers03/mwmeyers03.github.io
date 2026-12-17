@@ -6,7 +6,7 @@ function startDesk(view,selectRoute,isAudio,trace){
  const db=n=>n<=-60?'−∞ dB':(n>0?'+':'')+String(n).replace('-','−')+' dB';
  const mark=(b,x)=>b.setAttribute('aria-pressed',String(x));
  const alertText=msg=>{$('alert').textContent=msg;$('alert').hidden=!msg};
- const assistant=mixAssistant({states,names,init,reference:()=>demo,buffers:()=>buffers(),refresh,notify:alertText});
+ const assistant=mixAssistant({states,names,init,buffers:()=>buffers(),refresh,notify:alertText});
  const settings=[
    ['db','Fader',-60,6,db],['pan','Pan',-100,100,n=>n?(n<0?'L ':'R ')+Math.abs(n):'Center'],
    ['low','Bass',-15,15,db],['mid','Mid',-15,15,db],['high','Treble',-15,15,db],
@@ -16,8 +16,8 @@ function startDesk(view,selectRoute,isAudio,trace){
    const row=document.createElement('label');row.htmlFor='fx-'+key;
    row.innerHTML=label+'<input type="range" id="fx-'+key+'" min="'+min+'" max="'+max+'"><output for="fx-'+key+'"></output>';
    const input=row.querySelector('input');
-   input.oninput=()=>{states[index][key]=Number(input.value);if(key!=='pan')assistant.manual(index);refresh(key==='pan')};
-   input.ondblclick=()=>{states[index][key]=0;if(key!=='pan')assistant.manual(index);refresh(key==='pan')};
+   input.oninput=()=>{states[index][key]=Number(input.value);assistant.manual(index);refresh(key==='pan')};
+   input.ondblclick=()=>{states[index][key]=0;assistant.manual(index);refresh(key==='pan')};
    $('sliders').append(row);return {input,key,fmt}
  });
  function select(i){
@@ -58,7 +58,7 @@ function startDesk(view,selectRoute,isAudio,trace){
      Object.assign(dial,{tabIndex:0,title:'Pan · drag left or right, double click to center'});
      dial.setAttribute('role','slider');dial.setAttribute('aria-label',title+' pan');
      dial.setAttribute('aria-valuemin','-100');dial.setAttribute('aria-valuemax','100');
-     const adjust=v=>{states[i].pan=Math.max(-100,Math.min(100,Math.round(v)));select(i)};
+     const adjust=v=>{states[i].pan=Math.max(-100,Math.min(100,Math.round(v)));assistant.manual(i);select(i)};
      let start;
      dial.onpointerdown=e=>{start={x:e.clientX,v:states[i].pan};dial.setPointerCapture(e.pointerId);select(i)};
      dial.onpointermove=e=>{if(start)adjust(start.v+2*(e.clientX-start.x))};
@@ -173,11 +173,14 @@ function startDesk(view,selectRoute,isAudio,trace){
      loads[i]++;names[i]=name;states[i]=blank(i);files[i]=null;assistant.source(i)
    });
    if(engine)rebuild();
-   $('master').value=-8;select(0);alertText('')
+   $('names-hint').checked=true;$('master').value=-8;select(0);alertText('')
  };
  $('stems').onclick=()=>$('stem-files').click();
- $('stem-files').onchange=async e=>{
+ $('stem-files').onchange=e=>{
    const batch=Array.from(e.target.files);e.target.value='';
+   loadBatch(batch)
+ };
+ async function loadBatch(batch,example=false){
    if(!batch.length)return;
    if(batch.length>8){alertText('Choose up to eight stems. The current mix is unchanged.');return}
    const tickets=loads.map((_,i)=>++loads[i]);
@@ -199,10 +202,24 @@ function startDesk(view,selectRoute,isAudio,trace){
        assistant.source(i)
      }
      if(engine)rebuild();
-     select(0);alertText('Loaded '+batch.length+' stems · Unused channels muted. Try AI auto-mix or press Play mix.')
+     select(0);
+     $('names-hint').checked=!example;
+     if(example){
+       $('amount').value=100;$('ride').checked=false;$('genre').value='Balanced';$('spread-pan').checked=true;
+       $('automix').click();
+       alertText(example.name+' · Tom McKenzie · AlbumDB (CC BY 4.0) · Grouped excerpt · Press Play mix to listen.')
+     }else alertText('Loaded '+batch.length+' stems · Try AI auto-mix or press Play mix.')
    }catch{alertText('Could not load that set. Try shorter WAV or MP3 files.')}
    finally{$('stems').disabled=$('load').disabled=false}
  };
+ const example=AlbumTest.find(s=>s.id===new URLSearchParams(location.search).get('recording'));
+ if(example){
+   loadBatch(example.groups.map((name,i)=>({name,arrayBuffer:async()=>{
+     const resp=await fetch('album/'+example.id+'/'+i+'.flac');
+     if(!resp.ok)throw Error(resp.status);
+     return resp.arrayBuffer()
+   }})),example);
+ }
  $('load').onclick=()=>{chosen=index;$('file').click()};
  $('file').onchange=async e=>{
    const f=e.target.files[0],i=chosen;if(!f)return;

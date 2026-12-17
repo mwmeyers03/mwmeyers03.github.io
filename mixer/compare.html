@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mix comparison · Mister Mixer · Michael Meyers</title>
+<meta name="description" content="Compare two auto-mix models with Tom McKenzie’s stereo album masters in a level-matched listening test.">
+<link rel="icon" href="../assets/mm.svg">
+<link rel="stylesheet" href="mixer.css"><link rel="stylesheet" href="compare.css">
+<script defer src="album/results.js"></script><script defer src="compare.js"></script><script defer src="../navigation.js"></script>
+</head>
+<body>
+<header><a href="index.html">Mister Mixer</a></header>
+<main>
+<a class="back" href="index.html">← Back to the mixer</a>
+<div class="title"><div><div class="eyebrow">Mister Mixer · Listening test</div><h1>Same song, three mixes</h1></div>
+<p>Listen for the vocal against the guitars, the impact of the drums and the width of the stereo image. Switch at any point without losing your place.</p></div>
+<section class="console" aria-label="Audio comparison">
+ <div class="songbar"><label>Song <select id="song"></select></label><span id="match"></span></div>
+ <div class="transport-row">
+  <button id="play-test">▶ Play</button>
+  <div class="scrubber"><canvas id="shape" aria-hidden="true"></canvas><input type="range" id="seek" aria-label="Position in seconds" min="0" max="20" step=".01" value="0"></div>
+  <output id="clock-test" for="seek">0:00 / 0:20</output>
+ </div>
+ <div id="versions" aria-label="Mix versions"></div>
+ <div class="choices"><label><input type="checkbox" id="blind"> Blind test</label><button id="reveal" hidden>Reveal mixes</button><a id="remix" href="index.html">Mix these eight stems ↗</a></div>
+ <div id="status" role="status"></div>
+</section>
+<p id="credit">Music from <i>Extraordinary</i> by Tom McKenzie. <a href="https://zenodo.org/records/19683001">AlbumDB</a> by Thomas McKenzie, Eloi Moliner Juanpere and Alec Wright, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Excerpts are trimmed, faded and gain matched. Both software mixes use regrouped raw stems.</p>
+<section id="measurements">
+ <div class="eyebrow">Against the album master</div><h2 id="results-heading">What changed?</h2>
+ <div id="metrics"></div>
+ <p>Smaller differences mean a closer match on that measurement. They don’t tell you which mix sounds better. The master includes the original production and mastering chain.</p>
+ <details><summary>How the test works</summary>
+ <p>The model trained on songs 2–9. Songs 1 and 10 stayed out of training. Automatic roles use audio alone. Both lead vocals were misidentified as backing vocals, and strings were absent from training. In the mixer, try Use track names or assign those roles manually. Both tests use the busiest 20 seconds of each recording by summed log energy across the raw groups. The two software renders use identical peak-normalized mono groups, the Balanced style at 100% and fixed levels. The trained model adds automatic panning. All three clips share a loudness target and play in sync.</p>
+ <p>Band difference averages the absolute error in nine octave bands. Dynamics compares one-second RMS levels. Stereo side energy measures the proportion of energy in the difference between left and right. The album master supplies those three reference measurements.</p>
+ <p>Stem balance compares predicted active level targets for the original, ungrouped stems to the human-mixed dry stems. One sparse tom track did not pass the activity gate, leaving 23 eligible stems on song 1 and 13 on song 10. One shared gain offset is removed per song and model. This is a separate test of the predicted balance before fader limits, effects and mastering.</p>
+ <p>Both songs share an artist and production style with the training music. These tests can’t establish performance on other artists or genres. <a href="https://github.com/mwmeyers03/mwmeyers03.github.io/tree/main/tools/album">Read the training code and methods ↗</a></p>
+ </details>
+</section>
+</main></body></html>
