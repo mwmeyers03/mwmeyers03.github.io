@@ -44,7 +44,16 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
  function digital(a,b){
    const first=a.board==='adc'?a:b,second=a.board==='adc'?b:a;
    const start=point(first,8),end=point(second,stacked?-3:.5);
-   if(stacked)return [start,end];
+   if(stacked){
+     // In the physical stack this is a mated header. Extend the data lanes
+     // along the same spline used by both the exploded mesh and tracer.
+     if(layout!=='exploded'||!lift)return [start,end];
+     const k=Number(first.pad),h=(10+4.2*k)*lift;
+     const p=start.clone().lerp(end,.31),q=start.clone().lerp(end,.7);
+     p.z+=h;p.y-=(46+k)*lift;q.z+=h*.6;q.y-=(39+k)*lift;
+     const points=[start,p,q,end.clone().add(v(0,0,-7*lift)),end];
+     return a===first?points:points.reverse()
+   }
    const k=+first.pad;
    const points=[start,start.clone().add(v(0,0,8)),v(-56,-67-k*2.4,19),v(16,-72-k*2.4,18),end.clone().add(v(0,0,10)),end];
    return a===first?points:points.reverse();
@@ -106,13 +115,21 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
    if(layout==='exploded'){
      boards.dsp.position.add(v(164*lift,-43*lift,24*lift));
    }
-   mates.visible=!stacked;
+   mates.visible=!stacked||layout==='exploded'&&lift>0;
+   if(mates.visible){
+     mates.children.forEach((mesh,j)=>{
+       const i=[1,2,3,4,7,8,9,10][j];
+       const path=digital(MixerPath.pin('C.J13.'+i),MixerPath.pin('D.J4.'+i));
+       mesh.geometry.dispose();
+       mesh.geometry=new T.TubeGeometry(new T.CatmullRomCurve3(path),40,.78,8,false)
+     });
+   }
    compute();
  }
  function link({a,b,kind,points}){
    if(kind==='track')return points.map(p=>local(a.board,...p,1));
    if(kind==='device')return [point(a),point(b)];
-   if(kind==='header'&&stacked)return [point(a),point(b)];
+   if(kind==='header'&&stacked&&!(layout==='exploded'&&lift))return [point(a),point(b)];
    const guide=kind==='ribbon'?flatCable(a,b):kind==='header'?digital(a,b):
      kind==='rail'?jumper(point(a,11),point(b,11),a.ref==='J1'?29:20,a.ref==='J1'?-18:6):[point(a),point(b)];
    return [point(a),...new T.CatmullRomCurve3(guide).getPoints(40),point(b)];
@@ -186,7 +203,7 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
  function paint(progress,audio){
    if(!ctx)return;
    ctx.clearRect(0,0,width,height);
-   const lines=[];
+   const lines=[],cables=[];
    const active=focus<0?projected.map((s,i)=>i):[focus];
    const color=(seg,i)=>route.length<10?'#ffc56b':i>=4&&i<=6?'#b69dff':'#63ffda';
    function stroke(points,style,w,dash=[]){
@@ -194,15 +211,21 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
      points.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
    }
    if(cabinet?.focus)return;
+   if(powered&&cabinet?.visible)cabinet.glow(ctx,scale);
    if(showRoute&&powered){
      ctx.lineCap='round';ctx.lineJoin='round';
      projected.forEach((chains,i)=>chains.forEach((chain,j)=>chain.forEach(seg=>{
        const bright=active.includes(i),c=color(seg,i),pt=seg.points;
        const dash=['device','zone','rail'].includes(seg.kind)?[3,4]:[];
        const level=audio?Math.min(1,Math.sqrt(i<5?audio.pre:i<7?audio.post:audio.output)*1.7):1;
-       ctx.globalAlpha=bright?.31+.69*level:.32;
+       ctx.globalAlpha=bright?.49+.51*level:.32;
        if(bright)stroke(pt,'#04121bcc',5,dash);
        stroke(pt,c,bright?(width>500?2.6:2):1.1,dash);
+       const cable=audio&&bright&&!j&&['header','ribbon'].includes(seg.kind)&&layout==='exploded';
+       if(cable){
+         cables.push({points:pt,c,level,stage:i});
+         ctx.globalAlpha=1;
+       }
        if(bright&&!j)for(let k=1;k<pt.length;k++){
          const a=pt[k-1],b=pt[k],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d)lines.push({a,b,d,c,level});
        }
@@ -214,8 +237,25 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
      if(lines.length){
        dot(lines[0].a,lines[0].c,4.7);dot(lines.at(-1).b,lines.at(-1).c,4.7);
        const length=lines.reduce((s,l)=>s+l.d,0);
-       const count=audio?9:1;
+       const count=audio?6:1;
        const motion=audio&&matchMedia('(prefers-reduced-motion:reduce)').matches?0:progress;
+       // Each interconnect gets a directional chase even when a short
+       // cable falls between two pulses on the complete route.
+       for(const {points,c,level,stage} of cables){
+         if(level<.035)continue;
+         const phase=(motion*2+stage*.37)%1;
+         const at=phase*(points.length-1);
+         ctx.shadowBlur=9;ctx.shadowColor=c;
+         for(let j=0;j<9;j++){
+           const f=at-j*.85,k=Math.floor(f);
+           if(k<0||k>=points.length-1)continue;
+           const p=points[k].map((x,n)=>x+(points[k+1][n]-x)*(f-k));
+           ctx.globalAlpha=(1-j/9)*Math.min(1,level*2+.1);
+           ctx.beginPath();ctx.arc(...p,(width<500?2.3:3.5)*(1-j*.07),0,Math.PI*2);
+           ctx.fillStyle=j<2?'white':c;ctx.fill()
+         }
+         ctx.globalAlpha=1;ctx.shadowBlur=0;
+       }
        for(let j=0;j<count;j++){
          let pos=length*((motion+j/count)%(audio?1:2));
          for(const {a,b,c,d,level} of lines){
@@ -236,13 +276,13 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
    if(showLabels){
      for(const [id,b] of Object.entries(boards)){
        const board=mixerBoards[id];
-       const [x,y]=project(local(id,0,id==='adc'&&layout==='stack'?board.h*.27:-board.h*.43,2));
+       const [x,y]=project(local(id,layout==='exploded'&&id==='dsp'?board.w*.28:layout==='exploded'&&id==='adc'?-board.w*.32:0,id==='adc'&&layout==='stack'?board.h*.27:-board.h*.43,2));
        ctx.font='500 '+(width<500?10:12)+'px Mono,monospace';
        const label=boardNames[id],w=ctx.measureText(label).width+18;
        ctx.fillStyle='#071119ea';ctx.beginPath();ctx.roundRect(x-w/2,y-11,w,22,4);ctx.fill();
        ctx.fillStyle=colors[id];ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y+1);
      }
-     cabinet?.labels(ctx);
+     if(!cabinet?.wiring)cabinet?.labels(ctx);
    }
  }
  function centerStage(){
@@ -267,10 +307,11 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
      layout=name;lift=t;cabinet.arrange(name,t);setStack(name!=='spread');schedule()
    },
    inspect:name=>{
+     cabinet.inspect(name);
      pose.panX=pose.panY=0;pose.zoom=1;
      render();
      const [p,size]=cabinet.target(name),[x,y]=project(p);
-     pose.zoom=Math.min(6,.91*Math.min(width,height)/(size*scale));
+     pose.zoom=Math.min(6,.91*Math.min(width/(name==='wiring'?342:size),height/size)/scale);
      pose.panX=(width/2-x)*pose.zoom;pose.panY=(height/2-y)*pose.zoom;
      render()
    },

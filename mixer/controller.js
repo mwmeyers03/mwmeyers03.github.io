@@ -126,7 +126,7 @@ function layout(name,keepPose=false){
  $('lift-value').textContent=$('lift').value+'%';
  $('lcd-size').textContent=close?'↙ Back':'Enlarge ↗';
  $('assembly-caption').textContent=close?'Drag faders vertically and pan knobs horizontally · M mutes · S solos':
- exploded?'Upper deck · Pi 5 and touchscreen  /  Lower deck · four PCBs and RT-65B':
+ exploded?'Mint · analog ribbon   /   Violet · extended digital header':
  'Tap the screen to mix · Red rocker controls power';
  if(!keepPose){
    defaultPose.angle=close?0:exploded?.24:enclosed?.115:.055;
@@ -148,6 +148,7 @@ $('hardware').onchange=e=>{
  const name=e.target.value;
  if(!name){layout(current);return}
  const info={
+   wiring:'Ribbon and extended data pins · Select a channel to trace it',
    pi:'Runs the touchscreen interface. The STM32 handles the audio.',
    supply:'The RT-65B feeds the power distribution board.',
    rocker:'Click the red switch to pause audio or restore power.',
@@ -159,10 +160,11 @@ $('hardware').onchange=e=>{
  if(boardsNeeded(name)){
    $('lift').value=100;layout('exploded');
  }
- function boardsNeeded(k){return ['adc','analog','power','dsp'].includes(k)}
+ function boardsNeeded(k){return ['wiring','adc','analog','power','dsp'].includes(k)}
  $('hardware').value=name;$('assembly-caption').textContent=info[name];
- pressed($('names'),false);pressed($('signal'),false);
- view.options(false,false);pose.angle=0;pose.tilt=-.48;
+ const wires=name==='wiring';
+ pressed($('names'),wires);pressed($('signal'),wires);
+ view.options(wires,wires);pose.angle=0;pose.tilt=wires?-.75:-.48;
  view.inspect(name);
 };
 $('tap-lcd').onclick=()=>$('touch').click();

@@ -80,3 +80,15 @@ body[data-layout=touch] #viewport{cursor:default}
 #assembly-info #assembly-caption{padding:3px;flex:1;font-size:11px}
 body[data-layout=touch] #assembly-info :is(label,select){display:none}
 @media(max-width:740px){#assembly-info{flex-wrap:wrap;justify-content:center;padding:7px;gap:4px 9px}#assembly-info #assembly-caption{flex-basis:100%}}
+
+#wire-flow{display:none}
+.live[data-layout=exploded] .figure{grid-template-rows:1fr auto auto}
+.live[data-layout=exploded] #wire-flow{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:7px 12px 10px;background:#0d131c}
+#wire-flow span{color:#76f8da;font-size:12px;line-height:1.5;font-weight:600;text-align:center}
+#wire-flow span:nth-child(2),#wire-flow span:nth-child(3){color:#c1a8ff}
+#wire-flow span:after{content:'';display:block;margin-top:4px;height:3px;background:linear-gradient(90deg,currentColor calc(100% * var(--v,0)),#233640 0)}
+#wire-flow small{display:block;color:#b6cad8;font:var(--mono);font-size:11px}
+@media(max-width:580px){
+.live[data-layout=exploded] #wire-flow{grid-template-columns:1fr 1fr}
+#wire-flow span{font-size:11px}
+}

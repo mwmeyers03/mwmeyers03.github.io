@@ -112,7 +112,7 @@ const audio=load('mixer/audio.js','MixerAudio');
 const demo=audio.stems({createBuffer(n,length,rate){
     assert.equal(n,1);assert.equal(length/rate,audio.period);
     const data=new Float32Array(length);
-    return {getChannelData:()=>data};
+    return {length,sampleRate:rate,getChannelData:()=>data};
 }});
 assert.equal(demo.length,8);
 for(const buffer of demo){
@@ -121,6 +121,40 @@ for(const buffer of demo){
     assert(Math.abs(peak-.54)<.00001);
 }
 console.log('Five CAD panels, two fin profiles and eight audio buffers verified.');
+const ai=vm.runInNewContext(read('mixer/automix.js')+';AutoMix',{MixerAudio:audio,Math});
+const predict=ai.fit(demo),features=demo.map(b=>ai.measure(b));
+const states=demo.map((_,i)=>audio.blank(i)),locks=states.map(()=>false),auto=states.map(()=>-1);
+const balanced=ai.recommend(features,predict,auto,'Balanced',states,locks);
+for(const [i,m] of features.entries()){
+    // Training-set sanity and gain invariance, not an accuracy benchmark.
+    assert.equal(predict(m).role,i);
+    const x=demo[i].getChannelData(0).map(t=>t*.5);
+    const quieter=ai.measure({...demo[i],getChannelData:()=>x});
+    assert(Math.abs(m.rms-quieter.rms-6.0206)<.01);
+    assert.equal(predict(quieter).role,i);
+}
+for(const genre of Object.keys(ai.genres)){
+    const plan=ai.recommend(features,predict,auto,genre,states,locks);
+    for(const {changes:c} of plan){
+        assert(c.db>=-45&&c.db<=6&&c.comp>=0&&c.comp<=100&&c.echo>=0&&c.echo<=75);
+        assert([c.low,c.mid,c.high].every(v=>Math.abs(v)<=4));
+    }
+    if(genre!=='Balanced')assert.notDeepEqual(plan,balanced);
+}
+assert.equal(ai.measure({length:44100,sampleRate:44100,getChannelData:()=>new Float32Array(44100)}),null);
+locks[0]=true;states[1].mute=true;states[2].db=-60;
+const skip=ai.recommend(features,predict,auto,'Rock',states,locks);
+assert(skip.slice(0,3).every(t=>t.locked&&!t.changes));
+const pulse=(first,amplitude)=>{
+    const samples=Float32Array.from({length:48000},(_,i)=>(i<24000)===first?amplitude*Math.sin(i*Math.PI/150):0);
+    return ai.measure({sampleRate:48000,length:48000,getChannelData:()=>samples})
+};
+const pair=simultaneous=>ai.recommend([pulse(true,.6),pulse(simultaneous,.04)],predict,[6,3],'Balanced',[audio.blank(0),audio.blank(1)],[false,false]);
+assert.equal(pair(false)[0].changes.low,0);
+assert(pair(true)[0].changes.low<0);
+const equalize=ai.recommend([pulse(true,.6),pulse(true,.04)],predict,[8,8],'Balanced',[audio.blank(0),audio.blank(1)],[false,false]);
+assert(Math.abs(equalize[0].level-equalize[1].level)<1);
+console.log('Auto-mix level response, masks, silence, locks, reference roles and five profiles verified.');
 const phases=load('rf/residuals.js','residuals');
 const cutoff=require('../rf/model.js').guide(23).fc;
 assert.equal(phases.length,34);

@@ -1,0 +1,42 @@
+body:not(.live) :is(.assist-buttons,#assistant){display:none}
+.assist-buttons,.assist-controls,.assist-controls label,.assist-readout,.proposal label{display:flex;align-items:center;gap:8px}
+.deskbar{flex-wrap:wrap}
+#automix{color:#e5ddff;background:#31294b;border:1px solid #7764aa}
+#automix[aria-expanded=true],#automix:hover{background:#d2c1ff;color:#15132a}
+#stems,#keep{border-color:#416267;color:var(--mint)}
+#assistant{background:linear-gradient(103deg,#1c1c31,#101d27 77%);border-bottom:1px solid #39334c;padding:12px 16px;font-size:13px}
+.assist-controls{flex-wrap:wrap;gap:10px 20px}
+.assist-controls label,.proposal label{color:#deebf6;white-space:nowrap}
+#assistant input[type=checkbox]{accent-color:#bb9afa;width:16px;height:16px}
+#amount{width:115px}
+#amount-out{width:38px;font:var(--mono);color:#cdbdff}
+#assistant select{width:auto;padding:6px;margin:0;font-size:13px;min-height:33px}
+#assistant .modes{margin-left:auto}
+#keep,#undo{min-height:32px}
+.assist-readout{justify-content:space-between;flex-wrap:wrap;margin-top:7px;color:#c9bbef}
+#show-plan{font-size:12px;color:#dce4fc;padding:4px 0}
+.proposal{display:grid;align-items:center;grid-template-columns:minmax(80px,1fr) 142px 4fr 72px;gap:7px 16px;border-top:1px solid #ffffff16;padding:7px 0}
+.proposal strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proposal span{font:var(--mono);font-size:12px;color:#cedeef}
+#plan p{margin-top:10px;font-size:13px;line-height:1.6}
+#lcd .lcd-head #lcd-auto{background:#233e95}
+@media(max-width:1100px){
+.deskbar{gap:7px;padding:8px}
+.master{order:3;width:100%;justify-content:center}
+#master{width:170px}
+.assist-controls{gap:8px 12px}
+#assistant .modes{margin-left:0}
+}
+@media(max-width:810px){
+.assist-buttons{order:2;width:100%;justify-content:center}
+.assist-buttons button{flex:1}
+.proposal{grid-template-columns:minmax(0,1fr) 125px 64px;gap:6px}
+.proposal span{grid-column:1/-1;grid-row:2;font-size:11px;line-height:1.5}
+#assistant{padding:10px}
+#assistant select{font-size:12px;padding:3px}
+#amount{width:88px}
+.assist-readout{gap:2px}
+#mix-result{font-size:12px}
+#master{max-width:40vw}
+}
+@media(max-width:425px){.deskbar{gap:4px}.proposal{grid-template-columns:minmax(0,1fr) 108px 62px}#assistant .modes button,#keep,#undo{padding:5px 7px;font-size:12px}}

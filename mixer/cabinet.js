@@ -28,13 +28,13 @@ function mixerCabinet(T,root,renderer,boards,project){
    box(g,x,y,z+.65,r*1.4,.48,.15,rubber);box(g,x,y,z+.65,.48,r*1.4,.15,rubber)
  }
  function cable(g,points,r,m){
-   mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>V(...p))),42,r,9,false),m,0,0,0);
+   return mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>V(...p))),42,r,9,false),m,0,0,0);
  }
  function decal(g,x,y,z,w,h,draw){
    const c=document.createElement('canvas');c.width=768;c.height=Math.round(768*h/w);
    const ctx=c.getContext('2d');ctx.scale(c.width/w,c.height/h);draw(ctx);
    const tex=new T.CanvasTexture(c);tex.anisotropy=4;
-   mesh(g,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}),x,y,z)
+   return mesh(g,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}),x,y,z)
  }
  function panel(g,upper){
    const [x,y,w,h]=outer,s=new T.Shape();
@@ -72,6 +72,7 @@ function mixerCabinet(T,root,renderer,boards,project){
        c.fillStyle=(x>50&&x<77&&y>42&&y<81)?'#686136':'#273337';c.fill();
        c.strokeStyle='#eff9ff';c.lineWidth=.32;c.beginPath();c.arc(x,y,2,0,Math.PI);c.stroke();
      }
+     c.translate(35,61);c.scale(.53,.53);
      c.fillStyle='#e3e8e9';c.fillRect(7,103,74,26);
      c.fillStyle='#1b2931';c.font='bold 6px Arial';c.fillText('MEAN WELL',11,112);
      c.font='bold 9px monospace';c.fillText('RT-65B',11,124);
@@ -88,6 +89,28 @@ function mixerCabinet(T,root,renderer,boards,project){
  }
  function makePi(){
    box(pi,0,0,0,56,85,1.6,green);
+   // The bench photo shows the solder side. Reveal the ports and CPU
+   // on the component side when inspecting or separating the assembly.
+   const back=decal(pi,0,0,-.83,56,85,c=>{
+     c.fillStyle='#19744e';c.fillRect(0,0,56,85);
+     let s=341;
+     function rand(){s=(s*16807)%2147483647;return s/2147483647}
+     for(let i=0;i<190;i++){
+       const x=3+rand()*48,y=3+rand()*78;
+       c.strokeStyle='#21805b';c.lineWidth=.25;c.beginPath();c.moveTo(x,y);c.lineTo(x+2,y-2);c.lineTo(x+2,y-5);c.stroke();
+       c.fillStyle=i%8?'#b1bdb3':'#c39d5c';c.fillRect(x,y,.45+rand()*.7,.6)
+     }
+     c.fillStyle='#e8dfbf';
+     for(let i=0;i<20;i++)for(let j=0;j<2;j++){
+       c.beginPath();c.arc(4+j*2.54,18+i*2.54,.84,0,Math.PI*2);c.fill()
+     }
+     for(const x of [12,30,48])for(const y of [4,8,11])for(let i=0;i<4;i++)c.fillRect(x+i*2-3,y,1,1.25);
+     c.save();c.translate(42,58);c.rotate(-Math.PI/2);c.font='bold 3px Arial';c.fillText('Raspberry Pi 5',0,0);c.restore()
+   });
+   back.rotation.y=Math.PI;back.scale.x=-1;
+   box(pi,2,36,-1.5,14,13,1.2,steel);
+   box(pi,2,41,-2,11,10,1.1,plastic);
+   for(const x of [-24.5,24.5])for(const y of [-29,29])disc(pi,x,y,-1,2.4,.5,brass);
    for(const x of [-24.5,24.5])for(const y of [-29,29]){
      disc(pi,x,y,-4,2.8,7,brass,6);screw(pi,x,y,1.4,2.2)
    }
@@ -119,6 +142,27 @@ function mixerCabinet(T,root,renderer,boards,project){
      disc(base,x,y,-5,7,6,rubber)
    }
    makeSupply();makePi();
+   // Two patch leads and blue tape as photographed in Fig. 8.9.
+   for(const [jack,side] of [['J5',-1],['J1',1]]){
+     const [x,jy]=mixerBoards.analog.parts[jack].at,y=jy+80;
+     disc(frame,x,y,38.5,6.8,31,steel);
+     disc(frame,x,y,47.5,6.95,15,rubber);
+     for(let j=0;j<5;j++)disc(frame,x,y,57.5+j*2.2,5.2-j*.38,2,rubber);
+     cable(frame,[[x,y,66.5],[x,y+4,76],[x+10*side,158,83],[x+43*side,181,82],[x+64*side,203,77]],3.25,plastic);
+     const plug=group(frame,x+64*side,203,77);plug.rotation.z=-side*.76;plug.rotation.x=-1.75;
+     disc(plug,0,0,7,5,17,rubber);disc(plug,0,0,22,2.6,14,alloy);disc(plug,0,0,26,2.7,1,plastic)
+   }
+   const tape=mat(0x0a217e,8);
+   for(const [x,y,z,w,h,a] of [[65,0,17,36,49,-.13],[73,-25,18,31,23,.19]]){
+     const patch=box(loom,x,y,z,w,h,.65,tape);patch.rotation.z=a;
+     for(let j=0;j<4;j++){
+       const fold=box(loom,x+j*4-7,y,z+.48,.65,h*.77,.5,mat(j%2?0x274bae:0x182f83));
+       fold.rotation.z=a+j*.02
+     }
+   }
+   for(let j=0;j<3;j++){
+     cable(loom,[[41,5-j*5,14],[75,4-j*6,12],[97,-28-j*4,7],[79,-62-j*4,6],[44,-46-j*4,12]],.87,[brass,blue,rubber][j])
+   }
    box(display,0,0,3,212,130,3,blue);box(display,0,0,8,205,122,9,rubber);
    box(display,0,0,13,sw+3,sh+3,1,plastic);
    for(const x of [-103,103])for(const y of [-61,61])screw(display,x,y,6);
@@ -138,10 +182,10 @@ function mixerCabinet(T,root,renderer,boards,project){
    cable(loom,[[166,-59,13],[193,-54,15],[175,-10,14],[39,-44,9]],2.2,rubber);
    cable(loom,[[166,-45,13],[207,-34,18],[239,-48,16],[247,-54,12]],2.4,rubber);
    cable(loom,[[139,-118,16],[140,-129,13],[97,-139,7],[39,-67,9]],3.3,plastic);
-   for(let i=0;i<4;i++){
-     cable(harness,[[195+i*10,6,18],[190+i*8,-16,22],[159+i*5,-37,17],[102+i*4,-15,10]],1.45,[mat(0xca4442),mat(0x3962a1),mat(0xf1c04a),rubber][i])
+   // The harness flexes with the deck. Route positions are illustrative.
+   for(const m of [mat(0xca4442),mat(0x3962a1),mat(0xf1c04a),rubber,rubber]){
+     cable(harness,[[0,0,0],[0,0,1]],1,m)
    }
-   cable(harness,[[263,6,22],[281,-30,18],[255,-71,34]],3.6,rubber)
  }
  const screen=document.getElementById('lcd'),toggle=document.getElementById('rocker');
  let layout='spread',amount=1,enabled=false,focused=false;
@@ -154,7 +198,14 @@ function mixerCabinet(T,root,renderer,boards,project){
    deck.position.set(0,68*t,37+157*t);display.position.z=6+50*t;
    pi.position.z=11+53*t;rocker.position.z=0;
    supply.position.set(227+32*t,75,13*t);
-   harness.visible=loom.visible=t<.12;
+   loom.visible=t<.12;
+   inspect('');
+   harness.children.forEach((wire,i)=>{
+     const pts=i===4?[[263+32*t,6,22+13*t],[287+32*t,-30,18+35*t],[285,-84+48*t,24+98*t],[255,-71+68*t,34+157*t]]:
+     [[195+i*10+32*t,6,18+13*t],[196+i*8+24*t,-29,22+23*t],[161+i*6,-58-i*7,14+20*t],[123+i*5,-48,17],[102.225+i*5,-15.3,10]];
+     wire.geometry.dispose();
+     wire.geometry=new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(...p))),42,i===4?3.6:1.55,9,false)
+   });
    screen.hidden=!enabled;toggle.hidden=!enabled||focused;
  }
  function extend(bounds){
@@ -166,6 +217,7 @@ function mixerCabinet(T,root,renderer,boards,project){
    }else for(const x of [-195,313])for(const y of [-177.8,177.8]){
      add(V(x,y,base.position.z-7));add(V(x,y+deck.position.y,deck.position.z+8))
    }
+   if(!focused)add(V(170,225,84));
    if(!focused)for(const x of [-165,45])add(V(x,50+deck.position.y,deck.position.z+display.position.z+14));
  }
  function position(node,x,y,z,w,h){
@@ -210,12 +262,38 @@ function mixerCabinet(T,root,renderer,boards,project){
    for(const x of [112.5,161.5])join([x,-98+y,z],[x,-98+y,z+pi.position.z]);
    ctx.restore()
  }
+ let wiring=false;
+ function inspect(name){
+   wiring=name==='wiring';
+   const back=renderer&&name!=='pi'&&layout==='assembled';
+   pi.scale.z=back?-1:1;
+   pi.position.z=back?18:11+(layout==='exploded'?53*amount:0)
+ }
+ const leds=[];
+ for(const [key,board] of Object.entries(boards)){
+   for(const part of Object.values(mixerBoards[key].parts))if(part.v==='LED'){
+     leds.push([board,V(...part.at,3)])
+   }
+ }
+ function glow(ctx,scale){
+   if(!renderer||focused)return;
+   ctx.save();ctx.globalCompositeOperation='lighter';
+   const r=Math.max(4,Math.min(33,15*scale));
+   for(const [board,p] of leds){
+     const [x,y]=project(p.clone().add(board.position));
+     const light=ctx.createRadialGradient(x,y,0,x,y,r);
+     light.addColorStop(0,'#a6ffb5');light.addColorStop(.12,'#20fc6cbb');light.addColorStop(.38,'#10ed6440');light.addColorStop(1,'#10ed6400');
+     ctx.fillStyle=light;ctx.fillRect(x-r,y-r,2*r,2*r)
+   }
+   ctx.restore()
+ }
  function target(name){
    const pos=deck.position;
+   if(name==='wiring')return [V(0,-15,11),268];
    if(name==='pi')return [pi.position.clone().add(pos),115];
    if(name==='supply')return [supply.position.clone().add(V(0,0,33)),185];
    if(name==='rocker')return [rocker.position.clone().add(pos).add(V(0,0,18)),100];
    return [boards[name].position.clone(),{analog:350,adc:190,dsp:148,power:92}[name]]
  }
- return {target,arrange,extend,hud,labels,fallback,guides,power:on=>indicator.color.setHex(on?0x42ff92:0x234537),get visible(){return enabled},get focus(){return focused}};
+ return {get wiring(){return wiring},inspect,glow,target,arrange,extend,hud,labels,fallback,guides,power:on=>indicator.color.setHex(on?0x42ff92:0x234537),get visible(){return enabled},get focus(){return focused}};
 }

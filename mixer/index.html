@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="mixer.css">
 <link rel="stylesheet" href="desk.css">
 <link rel="stylesheet" href="cabinet.css">
+<link rel="stylesheet" href="assistant.css">
 <script defer src="../three.min.js"></script>
 <script defer src="../pcb-data.js"></script>
 <script defer src="../board-model.js"></script>
@@ -18,6 +19,8 @@
 <script defer src="cabinet.js"></script>
 <script defer src="assembly.js"></script>
 <script defer src="audio.js"></script>
+<script defer src="automix.js"></script>
+<script defer src="assistant.js"></script>
 <script defer src="desk.js"></script>
 <script defer src="controller.js"></script>
 <script defer src="../navigation.js"></script>
@@ -27,14 +30,30 @@
 <nav><a href="../index.html#project-mixer">Project</a><a href="../notes/mixer.html">Bench tests</a><a href="../cad/index.html">Mechanical CAD ↗</a></nav></header>
 <main>
 <div class="title"><div><div class="eyebrow">UCF · Senior design · Group 14</div><h1>Mister Mixer</h1></div>
-<p>Play the mix and move a fader on the touchscreen. Choose Exploded to lift the enclosure or Pin trace to follow a channel through the four boards I laid out.</p></div>
+<p>Press Play mix and choose Exploded to follow a channel through the wiring. Try AI auto-mix on the demo or load your own stems and compare the result.</p></div>
 <section class="console" aria-label="Mixer assembly">
 <div class="deskbar">
  <div class="transport-group"><button id="power" aria-label="Mixer power" aria-pressed="true" title="Mixer power">⏻</button><button id="listen">▶ Play mix</button><button id="restart" title="Return to the start" aria-label="Return to the start">↺</button><span id="clock">0:00</span></div>
  <div class="master"><label for="master">Master</label><input type="range" id="master" min="-60" max="0" value="-8" step="1"><output id="master-value" for="master">−8 dB</output><div class="stereo-bars" aria-label="Stereo output level"><i></i><i></i></div></div>
+ <div class="assist-buttons"><button id="automix" aria-expanded="false" aria-controls="assistant">✦ AI auto-mix</button><button id="stems">Load stems</button><input hidden multiple type="file" id="stem-files" accept="audio/*"></div>
  <div class="modes"><button id="desk-toggle" aria-pressed="true">Live mix</button><button id="path-toggle" aria-pressed="false">Pin trace</button></div>
 </div>
 <div role="status" id="alert" hidden></div>
+<div id="assistant" hidden>
+ <div class="assist-controls">
+  <label>Style <select id="genre" aria-label="Mix style"></select></label>
+  <label>Amount <input id="amount" type="range" min="0" max="100" value="85"><output id="amount-out" for="amount">85%</output></label>
+  <label title="Follow sustained changes in the input level"><input type="checkbox" id="ride" checked> Live levels</label>
+  <div class="modes"><button id="before" aria-pressed="false">Before</button><button id="after" aria-pressed="true">Auto</button></div>
+  <button id="keep">Keep mix</button><button id="undo">Undo</button>
+ </div>
+ <div class="assist-readout"><span id="mix-result" role="status"></span><button id="show-plan" aria-expanded="false" aria-controls="plan">Review channels ↓</button></div>
+ <div id="plan" hidden>
+  <div id="recommendations"></div>
+  <p>Choose a role to correct an estimate. Lock a strip to keep its settings. Manual edits lock that strip during preview. Muted, silent and fully lowered strips are skipped. Pan and the master stay yours.</p>
+  <p>Software extension · A nearest-neighbor model learns instrument roles and level targets from the eight demo stems. Three-band overlap, dynamics and style rules shape EQ, compression and echo. The small training set can misidentify unfamiliar sounds. Set vocals manually. Live levels move up to 4 dB around the preview. Keep mix freezes the current settings. All audio stays on this device.</p>
+ </div>
+</div>
 <div class="topline">
 <div class="modes" role="group" aria-label="Layout">
 <button id="assembled">Assembled</button><button id="exploded">Exploded</button><button id="touch">Touchscreen</button><button id="spread">Boards</button><button id="stack">Stacked</button></div>
@@ -46,7 +65,7 @@
 <div id="viewport"><canvas id="mixer" tabindex="0" aria-label="Four mixer boards. Rotate by dragging or using the arrow keys. Shift and drag to pan."></canvas>
 <canvas aria-hidden="true" id="overlay"></canvas>
 <div id="lcd" hidden role="group" aria-label="Mixer touchscreen">
-<div class="lcd-head"><strong>Digital Mixing Console</strong><button id="lcd-play">▶ Play</button><button id="lcd-size">Enlarge ↗</button></div>
+<div class="lcd-head"><strong>Digital Mixing Console</strong><button id="lcd-auto">✦ Auto</button><button id="lcd-play">▶ Play</button><button id="lcd-size">Enlarge ↗</button></div>
 <div id="lcd-bank"></div>
 <button id="tap-lcd" aria-label="Enlarge touchscreen"></button></div>
 <button id="rocker" hidden aria-label="Physical power switch" aria-pressed="true"><b>I</b><b>O</b></button>
@@ -54,9 +73,15 @@
 <span id="monitor"></span>
 <div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
 </div>
+<div id="wire-flow" aria-label="Audio connections in signal order">
+ <span>Analog → ADC<small id="input-wire"></small></span>
+ <span>ADC → DSP<small>J13.2 → J4.2</small></span>
+ <span>DSP → DAC<small>J4.8 → J13.8</small></span>
+ <span>DAC → Analog<small id="output-wire"></small></span>
+</div>
 <div id="assembly-info">
 <label for="hardware">Inspect</label><select id="hardware" aria-label="Inspect mixer hardware">
-<option value="">Whole assembly</option><option value="pi">Raspberry Pi 5</option><option value="supply">RT-65B supply</option><option value="rocker">Power switch</option><option value="analog">Analog board</option><option value="adc">ADC / DAC board</option><option value="dsp">DSP board</option><option value="power">Power board</option></select>
+<option value="">Whole assembly</option><option value="wiring">Audio wiring</option><option value="pi">Raspberry Pi 5</option><option value="supply">RT-65B supply</option><option value="rocker">Power switch</option><option value="analog">Analog board</option><option value="adc">ADC / DAC board</option><option value="dsp">DSP board</option><option value="power">Power board</option></select>
 <div id="assembly-caption"></div></div><div class="key"><span>Analog</span><span>Digital</span><span>Supply</span><span>Functional link</span></div>
 </div>
 <aside id="editor">
@@ -80,12 +105,13 @@
 <div id="strips" aria-label="Channel strips"></div>
 <div id="steps" role="group" aria-label="Trace stages"></div>
 </section>
-<div class="deskfoot"><span id="source-info">Original loop · 100 BPM</span><button id="clear-solos">Clear solos</button><button id="reset-mix">Reset mix</button><button id="bounce">Save loop WAV</button></div>
+<div class="deskfoot"><span id="source-info">Original loop · 100 BPM</span><button id="demo-set" hidden>Restore demo</button><button id="clear-solos">Clear solos</button><button id="reset-mix">Reset mix</button><button id="bounce">Save loop WAV</button></div>
 <p class="help" id="help">Drag to rotate · Shift + drag to pan · Scroll to zoom · Choose a stage to inspect its pins</p>
 <details class="about-audio"><summary>How to mix and read the signal</summary>
 <p>Play the original four-bar loop or load a local recording into any channel. Audio stays on your device. Each file folds to mono and loops at its own length from the same start time. Load synchronized stems of equal length to keep a multitrack session in time. Large files use more browser memory.</p>
-<p>Select a strip and enable Path, or choose Exploded, to follow its copper. Mint is analog and violet is digital. Brightness follows the live input and post-fader levels. Panning selects the illustrated left or right return. Both sides play in stereo. The moving lights show direction at a readable speed. Choose Pin trace for a step-by-step explanation or a power rail.</p>
-<p>The browser uses three EQ bands at 160 Hz, 1.1 kHz and 5 kHz, a dotted-eighth echo, 4:1 compression, an equal-power pan and a master compressor. This demonstration uses Web Audio. It does not run the STM32 firmware or measure hardware latency. The WAV export renders the first four bars at 48 kHz with your current settings. Reset mix keeps your files.</p></details>
+<p><b>Load stems</b> starts a new set with up to eight synchronized recordings and mutes unused demo strips. Load audio replaces one channel. <b>AI auto-mix</b> previews changes to all eligible strips. Choose Before and Auto to compare, then Keep mix or Undo. The assistant is a new browser experiment based on the original design goals. It did not ship with the hardware.</p>
+<p>Select a strip and enable Path, or choose Exploded, to follow its copper. Mint is analog and violet is digital. Brightness follows the live input and post-fader levels. Panning selects the illustrated left or right return. Both sides play in stereo. The moving lights show direction at a readable speed. In Exploded, the violet extensions separate the direct ADC-to-DSP header pins for visibility. The power harness supplies the electronics and carries no audio. Choose Pin trace for a step-by-step explanation or a power rail.</p>
+<p>The browser uses three EQ bands at 160 Hz, 1.1 kHz and 5 kHz, a dotted-eighth echo, 4:1 compression, an equal-power pan and a master compressor. This demonstration uses Web Audio. It does not run the STM32 firmware or measure hardware latency. WAV export renders the demo loop or the longest loaded recording (up to five minutes) at 48 kHz with the settings at export time. Reset mix keeps your files.</p></details>
 <div class="assembly-links"><a href="../index.html#project-mixer">Project overview ↗</a><a href="../notes/mixer.html">Bench tests ↗</a><a href="../cad/index.html">Mechanical CAD · panels &amp; fins ↗</a><a href="#build">Compare the bench photo ↓</a><a href="#connections">Pin list ↓</a></div>
 <section id="connections">
 <div class="eyebrow">From the layout</div><h2>Pin by pin</h2>

@@ -6,6 +6,7 @@ function startDesk(view,selectRoute,isAudio,trace){
  const db=n=>n<=-60?'−∞ dB':(n>0?'+':'')+String(n).replace('-','−')+' dB';
  const mark=(b,x)=>b.setAttribute('aria-pressed',String(x));
  const alertText=msg=>{$('alert').textContent=msg;$('alert').hidden=!msg};
+ const assistant=mixAssistant({states,names,init,reference:()=>demo,buffers:()=>buffers(),refresh,notify:alertText});
  const settings=[
    ['db','Fader',-60,6,db],['pan','Pan',-100,100,n=>n?(n<0?'L ':'R ')+Math.abs(n):'Center'],
    ['low','Bass',-15,15,db],['mid','Mid',-15,15,db],['high','Treble',-15,15,db],
@@ -15,8 +16,8 @@ function startDesk(view,selectRoute,isAudio,trace){
    const row=document.createElement('label');row.htmlFor='fx-'+key;
    row.innerHTML=label+'<input type="range" id="fx-'+key+'" min="'+min+'" max="'+max+'"><output for="fx-'+key+'"></output>';
    const input=row.querySelector('input');
-   input.oninput=()=>{states[index][key]=Number(input.value);refresh(key==='pan')};
-   input.ondblclick=()=>{states[index][key]=0;refresh(key==='pan')};
+   input.oninput=()=>{states[index][key]=Number(input.value);if(key!=='pan')assistant.manual(index);refresh(key==='pan')};
+   input.ondblclick=()=>{states[index][key]=0;if(key!=='pan')assistant.manual(index);refresh(key==='pan')};
    $('sliders').append(row);return {input,key,fmt}
  });
  function select(i){
@@ -34,8 +35,8 @@ function startDesk(view,selectRoute,isAudio,trace){
    const [pick,mute,solo]=div.querySelectorAll('button'),fader=div.querySelector('input');
    small.onclick=pick.onclick=()=>select(i);
    mute.onclick=()=>toggle(i,'mute');solo.onclick=()=>toggle(i,'solo');
-   fader.oninput=()=>{states[i].db=+fader.value;select(i)};
-   fader.ondblclick=()=>{states[i].db=0;select(i)};
+   fader.oninput=()=>{states[i].db=+fader.value;assistant.manual(i);select(i)};
+   fader.ondblclick=()=>{states[i].db=0;assistant.manual(i);select(i)};
    return {div,small,pick,mute,solo,fader,out:div.querySelector('output'),label:div.querySelector('strong'),compact:small.firstChild,meters:[div.querySelector('i'),small.lastChild]};
  });
  const lcd=[...voices,'Main'].map((label,i)=>{
@@ -50,7 +51,7 @@ function startDesk(view,selectRoute,isAudio,trace){
    if(s)s.onclick=()=>toggle(i,'solo');
    slider.oninput=()=>{
      if(main){$('master').value=slider.value;refresh()}
-     else{states[i].db=Number(slider.value);select(i)}
+     else{states[i].db=Number(slider.value);assistant.manual(i);select(i)}
    };
    const dial=cell.querySelector('.dial');
    if(!main){
@@ -85,9 +86,14 @@ function startDesk(view,selectRoute,isAudio,trace){
    $('track-title').textContent='0'+(index+1)+' / '+names[index];
    $('track-title').title=names[index];
    $('monitor').textContent='CH 0'+(index+1)+'  →  '+(s.pan>0?'R':'L')+' LINE'+(s.mute||soloed&&!s.solo||s.db<=-60?' · SILENT':'');
+   const pin=2*index+1,out=s.pan>0?19:17;
+   $('input-wire').textContent='J11.'+pin+' → J1.'+pin;
+   $('output-wire').textContent='J1.'+out+' → J11.'+out;
    $('original').hidden=!files[index];
    const count=files.filter(Boolean).length;
    $('source-info').textContent=count?count+' local · '+(8-count)+' demo tracks':'Original loop · 100 BPM';
+   $('demo-set').hidden=!count;
+   if(!$('bounce').disabled)$('bounce').textContent=count?'Save mix WAV':'Save loop WAV';
    mark($('mute'),s.mute);mark($('solo'),s.solo);
    for(const {input,key,fmt} of rows){
      input.value=s[key];input.nextElementSibling.textContent=fmt(s[key]);input.setAttribute('aria-valuetext',fmt(s[key]));
@@ -141,7 +147,7 @@ function startDesk(view,selectRoute,isAudio,trace){
    powered=!powered;
    for(const id of ['rocker','power'])mark($(id),powered);
    document.body.classList.toggle('power-off',!powered);
-   for(const id of ['listen','restart','master','editor','strips','lcd','bounce','clear-solos','reset-mix','play'])$(id).inert=!powered;
+   for(const id of ['listen','restart','master','editor','strips','lcd','bounce','clear-solos','reset-mix','play','automix','assistant','stems','demo-set'])$(id).inert=!powered;
    if(!powered){
      if($('play').textContent.includes('Pause'))$('play').click();
      if(engine)ctx.suspend().then(status);
@@ -153,14 +159,50 @@ function startDesk(view,selectRoute,isAudio,trace){
  $('restart').onclick=()=>{if(engine)rebuild();$('clock').textContent='0:00'};
  $('master').oninput=()=>refresh();
  $('mute').onclick=()=>toggle(index,'mute');$('solo').onclick=()=>toggle(index,'solo');
- $('zero').onclick=()=>{states[index]=blank(index);refresh(true)};
- $('reset-mix').onclick=()=>{voices.forEach((_,i)=>states[i]=blank(i));$('master').value=-8;refresh(true)};
+ $('zero').onclick=()=>{states[index]=blank(index);assistant.manual(index);refresh(true)};
+ $('reset-mix').onclick=()=>{assistant.finish();voices.forEach((_,i)=>states[i]=blank(i));$('master').value=-8;refresh(true)};
  $('clear-solos').onclick=()=>{states.forEach(s=>s.solo=false);refresh()};
  function replace(i,buffer,name){
-   files[i]=buffer;names[i]=name;
+   assistant.finish();files[i]=buffer;names[i]=name;assistant.source(i);
    if(engine)engine.assign(i,buffer||demo[i],ctx.currentTime+.01);
    refresh()
  }
+ $('demo-set').onclick=()=>{
+   assistant.finish();
+   voices.forEach((name,i)=>{
+     loads[i]++;names[i]=name;states[i]=blank(i);files[i]=null;assistant.source(i)
+   });
+   if(engine)rebuild();
+   $('master').value=-8;select(0);alertText('')
+ };
+ $('stems').onclick=()=>$('stem-files').click();
+ $('stem-files').onchange=async e=>{
+   const batch=Array.from(e.target.files);e.target.value='';
+   if(!batch.length)return;
+   if(batch.length>8){alertText('Choose up to eight stems. The current mix is unchanged.');return}
+   const tickets=loads.map((_,i)=>++loads[i]);
+   const decoded=[];
+   $('stems').disabled=$('load').disabled=true;
+   try{
+     init();
+     for(const file of batch){
+       alertText('Decoding stem '+(decoded.length+1)+' of '+batch.length+'…');
+       const buffer=await ctx.decodeAudioData(await file.arrayBuffer());
+       decoded.push(buffer);
+     }
+     if(tickets.some((v,i)=>v!==loads[i])){alertText('Stem import cancelled because a source changed.');return}
+     assistant.finish();
+     for(let i=0;i<8;i++){
+       files[i]=decoded[i]||null;
+       names[i]=batch[i]?.name.replace(/\.[^.]+$/,'')||voices[i];
+       states[i]={...blank(i),pan:0,echo:0,db:-8,mute:!files[i]};
+       assistant.source(i)
+     }
+     if(engine)rebuild();
+     select(0);alertText('Loaded '+batch.length+' stems · Unused channels muted. Try AI auto-mix or press Play mix.')
+   }catch{alertText('Could not load that set. Try shorter WAV or MP3 files.')}
+   finally{$('stems').disabled=$('load').disabled=false}
+ };
  $('load').onclick=()=>{chosen=index;$('file').click()};
  $('file').onchange=async e=>{
    const f=e.target.files[0],i=chosen;if(!f)return;
@@ -177,13 +219,16 @@ function startDesk(view,selectRoute,isAudio,trace){
  $('bounce').onclick=async()=>{
    const b=$('bounce');b.disabled=true;b.textContent='Rendering…';
    try{
-     init();const offline=new OfflineAudioContext(2,Math.round(48000*period),48000);
+     init();
+     const duration=files.some(Boolean)?Math.max(...files.map(f=>f?.duration||0)):period;
+     if(duration>300)alertText('This export includes the first five minutes.');
+     const offline=new OfflineAudioContext(2,Math.round(48000*Math.min(300,duration)),48000);
      graph(offline,buffers(),states,master(),0);
      const mix=await offline.startRendering();
      const url=URL.createObjectURL(wav(mix)),a=document.createElement('a');
      a.download='mister-mixer.wav';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
    }catch{alertText('Render failed. Try closing other audio tabs before exporting.')}
-   finally{b.disabled=false;b.textContent='Save loop WAV'}
+   finally{b.disabled=false;b.textContent=files.some(Boolean)?'Save mix WAV':'Save loop WAV'}
  };
  function wav(buffer){
    const size=4*buffer.length,data=new DataView(new ArrayBuffer(44+size));
@@ -194,6 +239,7 @@ function startDesk(view,selectRoute,isAudio,trace){
    for(const i of [0,1])buffer.getChannelData(i).forEach((x,j)=>data.setInt16(44+4*j+2*i,32767*Math.min(1,Math.max(-1,x)),true));
    return new Blob([data.buffer],{type:'audio/wav'})
  }
+ const flow=Array.from($('wire-flow').children);
  const bars=document.querySelectorAll('.stereo-bars i'),wave=$('wave'),pen=wave.getContext('2d');
  wave.width=640;wave.height=98;
  function graphLine(data,y,color){
@@ -202,13 +248,14 @@ function startDesk(view,selectRoute,isAudio,trace){
    pen.stroke();
  }
  function level(m,x){m.style.setProperty('--v',Math.max(0,Math.min(1,1+Math.log10(x||.00001)/2.5)))}
- let prev=-100,wasRunning=true;
+ let prev=-100,wasRunning=true,trail={index:-1,pre:0,post:0};
  function tick(time){
    requestAnimationFrame(tick);
    if(time-prev<32||!active&&!wasRunning)return;
    prev=time;wasRunning=active;
    const sec=active?Math.max(0,Math.floor(ctx.currentTime-engine.when)):0;
    if(active)$('clock').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+   if(active)assistant.tick(time,engine.channels);
    const bus=engine?.channels[index];
    let post=0;
    strips.forEach((s,i)=>{
@@ -221,8 +268,14 @@ function startDesk(view,selectRoute,isAudio,trace){
    const pre=active?bus.pre.read():0;
    pen.clearRect(0,0,640,98);
    graphLine(active?bus.pre.data:null,24,'#b8a2ff');graphLine(active?bus.post.data:null,73,'#62f4da');
-   if(active)view.paint((time%2300)/2300,{pre,post,output:post*(master()<=-60?0:10**(master()/20))});
-   else view.paint(0);
+   if(active){
+     const tail=trail.index===index?Math.exp(-(time-trail.time)/320):0;
+     const silent=states[index].mute||states[index].db<=-60||states.some(t=>t.solo)&&!states[index].solo;
+     trail={index,time,pre:Math.max(pre,trail.pre*tail),post:silent?0:Math.max(post,trail.post*tail)};
+     const output=trail.post*(master()<=-60?0:10**(master()/20));
+     flow.forEach((node,i)=>level(node,[trail.pre,trail.pre,trail.post,output][i]));
+     view.paint((time%3200)/3200,{...trail,output})
+   }else{trail.index=-1;flow.forEach(node=>level(node,0));view.paint(0)}
  }
  $('desk-toggle').onclick=()=>{
    document.body.classList.add('live');mark($('desk-toggle'),true);mark($('path-toggle'),false);
