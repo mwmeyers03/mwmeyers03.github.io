@@ -3,14 +3,14 @@
  const home=!!document.getElementById('nav');
  const root=home?'':'../';
  const groups=[
-   ['Portfolio',[['Projects','index.html#projects'],['Experience','index.html#experience'],['Education & skills','index.html#education'],['Contact','index.html#contact'],['Résumé','assets/Michael-Meyers-Resume.pdf']]],
+   ['Portfolio',[['Projects','index.html#projects'],['Experience','index.html#experience'],['Education & skills','index.html#education'],['Contact','index.html#contact'],['Résumé','assets/Michael-Meyers-Resume.pdf'],['Apps','index.html#apps'],['Picknight','https://mwmeyers03.github.io/picknight/'],['Nullscope','https://mwmeyers03.github.io/nullscope/'],['Daypace','https://mwmeyers03.github.io/daypace/']]],
    ['Hardware',[['Mister Mixer','mixer/index.html'],['Exploded assembly','mixer/index.html#layout=exploded'],['Mixer touchscreen','mixer/index.html#layout=touch'],['Signal path','mixer/index.html#layout=spread&view=trace'],['Mechanical CAD','cad/index.html'],['SolidWorks fins','cad/index.html#fin'],['Mix comparison','mixer/compare.html']]],
    ['Labs & studies',[['Coursework','coursework/index.html'],['RF lab','rf/index.html'],['AcousticLens','acoustic-lens/index.html'],['Signal lab','index.html#lab'],['Technical notes','notes/index.html'],['Reports','index.html#reports']]]
  ];
  const shell=document.createElement('div');
  shell.className='site-directory';
  const ui=shell.attachShadow({mode:'open'});
- const links=items=>items.map(([title,url])=>'<a href="'+root+url+'"'+(url.endsWith('/index.html')&&location.pathname.split('/').at(-2)===url.split('/')[0]?' aria-current="page"':'')+'>'+title+'</a>').join('');
+ const links=items=>items.map(([title,url])=>'<a href="'+(url.startsWith('https://')?'':root)+url+'"'+(url.endsWith('/index.html')&&location.pathname.split('/').at(-2)===url.split('/')[0]?' aria-current="page"':'')+'>'+title+'</a>').join('');
  const primary=[groups[0][1][0],groups[1][1][0],groups[1][1][4],groups[2][1][0],groups[0][1][1]];
  ui.innerHTML=`<style>
  :host{display:block;color:#eef5fa;font:500 14px/1.4 Inter,system-ui,sans-serif}

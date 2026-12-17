@@ -154,6 +154,8 @@ function showFinder(){
  <div class="library-tools"><input type="search" aria-label="Search portfolio" id="find-work" placeholder="Try KiCad, reverb or MATLAB"><output id="match-count" for="find-work"></output></div>
  <div class="matches"></div></div>`;
  const data=[
+   ...Array.from(document.querySelectorAll('[data-app] .app-open'),a=>['App',a.querySelector('h3').textContent.trim(),a.href,a.textContent+' app tool']),
+   ...Array.from(document.querySelectorAll('#more-apps a'),a=>['App',a.textContent,a.href,'app tool']),
    ['Live studio','AcousticLens · play the test tones','acoustic-lens/index.html','audio DSP FFT FIR filters'],
    ['Signal lab','Compare two echoes','#lab','proof reverb'],
    ...['DSP controller','Analog front end','ADC / DAC','Power supply','Combined audio · archive','DSP variant · archive'].map((title,i)=>{

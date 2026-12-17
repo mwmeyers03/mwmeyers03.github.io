@@ -72,3 +72,8 @@ The [technical notes](notes/index.html) pair all twelve case studies and the six
 ## Release checks
 
 Press / to search work history, components, reports and experiments. Run `node tools/verify.cjs` from the repository root to check paths, assembly counts, ribbon pin assignments and timing data. After deployment, `node tools/verify.cjs --live` checks the public files against the working copy. The browser studio is a local snapshot of the [standalone release](https://github.com/mwmeyers03/AcousticLens-WebDSP/commit/adeb37b).
+## Apps
+
+The homepage Apps section and portfolio search include Picknight, Nullscope and Daypace. Use the demo state for previews. Keep private libraries, financial data, credentials and recordings out of this repository.
+
+On the live homepage, apps.js adds links to other public, enabled, non-fork GitHub Pages projects owned by mwmeyers03. Set the repository homepage to its default project Pages URL or leave it blank. The three featured apps work without the GitHub API. To feature an app with a screenshot and description, add a data-app article in index.html and a direct entry in the navigation.js directory. Search picks up the article automatically.

@@ -18,6 +18,8 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="board.css">
   <link rel="stylesheet" href="evidence.css">
+  <link rel="stylesheet" href="apps.css">
+  <script defer src="apps.js"></script>
   <script defer src="navigation.js"></script>
   <script defer src="three.min.js"></script>
   <script defer src="signals.js"></script>
@@ -51,7 +53,7 @@
 <header><div class="wrap mast">
   <a class="logo" href="#top" aria-label="Michael Meyers, home"><img src="assets/mm.svg" alt="" width="64" height="32"></a>
   <nav id="nav" aria-label="Main">
-    <a href="#projects">Projects</a><a href="mixer/index.html">Mister Mixer</a><a href="cad/index.html">Mechanical CAD</a><a href="coursework/index.html">Coursework</a><a href="#experience">Experience</a>
+    <a href="#projects">Projects</a><a href="#apps">Apps</a><a href="mixer/index.html">Mister Mixer</a><a href="cad/index.html">Mechanical CAD</a><a href="coursework/index.html">Coursework</a><a href="#experience">Experience</a>
   </nav>
   <div class="links">
     <button id="finder" aria-label="Search portfolio" aria-haspopup="dialog" title="Search projects, reports, boards and work experience (/)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
@@ -169,6 +171,36 @@
     <a class="button" href="notes/index.html">17 technical notes <svg><use href="#arrow"/></svg></a>
     <button class="button" id="library" aria-haspopup="dialog">16 reports <svg><use href="#out"/></svg></button></div>
     <noscript><p>Enable JavaScript to explore interactive projects. <a href="https://github.com/mwmeyers03">See the source repositories on GitHub</a>.</p></noscript>
+  </section>
+  <section id="apps" class="section wrap" aria-labelledby="apps-title">
+    <div class="heading"><h2 id="apps-title">Apps</h2><a class="text-link" href="https://github.com/mwmeyers03?tab=repositories" target="_blank" rel="noopener">All repositories <svg><use href="#out"/></svg></a></div>
+    <div class="app-grid">
+      <article data-app="picknight">
+        <a class="app-open" href="https://mwmeyers03.github.io/picknight/">
+          <img src="assets/app-picknight.jpg" alt="A pixel art sunset behind tonight’s game selection" loading="lazy">
+          <div><small>Gaming · Steam &amp; PS5</small><h3>Picknight <svg><use href="#out"/></svg></h3>
+          <p>Filter your games by time, mood and who’s playing. Send a QR invite to find a game you both want to play.</p></div>
+        </a>
+        <a class="app-source" href="https://github.com/mwmeyers03/picknight" target="_blank" rel="noopener" aria-label="Picknight source on GitHub"><svg><use href="#github"/></svg> Source code</a>
+      </article>
+      <article data-app="nullscope">
+        <a class="app-open" href="https://mwmeyers03.github.io/nullscope/">
+          <img src="assets/app-nullscope.jpg" alt="Spectrum showing three differences between two synthesized mixes" loading="lazy">
+          <div><small>Audio · Signal processing</small><h3>Nullscope <svg><use href="#out"/></svg></h3>
+          <p>Align two audio exports and hear the difference. Loop the loudest changes or try an eight-round blind listening test.</p></div>
+        </a>
+        <a class="app-source" href="https://github.com/mwmeyers03/nullscope" target="_blank" rel="noopener" aria-label="Nullscope source on GitHub"><svg><use href="#github"/></svg> Source code</a>
+      </article>
+      <article data-app="daypace">
+        <a class="app-open" href="https://mwmeyers03.github.io/daypace/">
+          <img src="assets/app-daypace.jpg" alt="Daypace sample budget with an illustrated landscape" loading="lazy">
+          <div><small>Personal finance · Web &amp; Windows</small><h3>Daypace <svg><use href="#out"/></svg></h3>
+          <p>Preview how a purchase changes your weekend spending room. Import a CSV in the browser or sync posted transactions on Windows.</p></div>
+        </a>
+        <a class="app-source" href="https://github.com/mwmeyers03/daypace" target="_blank" rel="noopener" aria-label="Daypace source on GitHub"><svg><use href="#github"/></svg> Source code</a>
+      </article>
+    </div>
+    <div id="more-apps" hidden></div>
   </section>
   <section id="lab" class="section wrap"></section>
   <section id="experience" class="section wrap">
