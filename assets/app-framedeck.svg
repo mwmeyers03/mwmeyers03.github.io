@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="426" viewBox="0 0 720 426">
+  <title>FrameDeck timing illustration</title>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#10202a"/><stop offset="1" stop-color="#111427"/></linearGradient>
+    <linearGradient id="frame" x2="0" y2="1"><stop stop-color="#98ffcc"/><stop offset="1" stop-color="#42c5ba"/></linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#395169"/></pattern>
+    <g id="trio">
+      <rect y="191" width="19" height="143" rx="5" fill="url(#frame)"/>
+      <g fill="#839bff"><rect x="36" y="228" width="19" height="106" rx="5"/><rect x="72" y="228" width="19" height="106" rx="5"/></g>
+    </g>
+  </defs>
+  <rect width="720" height="426" fill="url(#bg)"/>
+  <rect width="720" height="426" fill="url(#grid)" opacity=".38"/>
+  <g font-family="Segoe UI,Arial,sans-serif">
+    <text x="46" y="66" font-size="22" font-weight="bold" letter-spacing="4" fill="#98ffcc">FRAME TIMING</text>
+    <text x="44" y="139" font-size="56" font-weight="bold" fill="white">Dynamic</text>
+    <text x="670" y="138" text-anchor="end" font-size="78" font-weight="bold" fill="#98ffcc">3×</text>
+    <g transform="translate(46 0)"><use href="#trio"/><use href="#trio" x="108"/><use href="#trio" x="216"/><use href="#trio" x="324"/><use href="#trio" x="432"/><use href="#trio" x="540"/></g>
+    <g font-size="24" fill="#d9e8fc"><circle cx="56" cy="378" r="8" fill="#98ffcc"/><text x="78" y="386">Rendered</text><circle cx="265" cy="378" r="8" fill="#839bff"/><text x="287" y="386">Generated</text></g>
+  </g>
+</svg>

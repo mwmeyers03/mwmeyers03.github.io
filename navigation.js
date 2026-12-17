@@ -3,7 +3,7 @@
  const home=!!document.getElementById('nav');
  const root=home?'':'../';
  const groups=[
-   ['Portfolio',[['Projects','index.html#projects'],['Experience','index.html#experience'],['Education & skills','index.html#education'],['Contact','index.html#contact'],['Résumé','assets/Michael-Meyers-Resume.pdf'],['Apps','index.html#apps'],['Picknight','https://mwmeyers03.github.io/picknight/'],['Nullscope','https://mwmeyers03.github.io/nullscope/'],['Daypace','https://mwmeyers03.github.io/daypace/']]],
+   ['Portfolio',[['Projects','index.html#projects'],['Experience','index.html#experience'],['Education & skills','index.html#education'],['Contact','index.html#contact'],['Résumé','assets/Michael-Meyers-Resume.pdf'],['Apps','index.html#apps'],['Picknight','https://mwmeyers03.github.io/picknight/'],['FrameDeck','https://mwmeyers03.github.io/framedeck/'],['Nullscope','https://mwmeyers03.github.io/nullscope/'],['Daypace','https://mwmeyers03.github.io/daypace/']]],
    ['Hardware',[['Mister Mixer','mixer/index.html'],['Exploded assembly','mixer/index.html#layout=exploded'],['Mixer touchscreen','mixer/index.html#layout=touch'],['Signal path','mixer/index.html#layout=spread&view=trace'],['Mechanical CAD','cad/index.html'],['SolidWorks fins','cad/index.html#fin'],['Mix comparison','mixer/compare.html']]],
    ['Labs & studies',[['Coursework','coursework/index.html'],['RF lab','rf/index.html'],['AcousticLens','acoustic-lens/index.html'],['Signal lab','index.html#lab'],['Technical notes','notes/index.html'],['Reports','index.html#reports']]]
  ];
