@@ -15,6 +15,8 @@ if([...output.options].some(o=>o.value===opts.get('out')))output.value=opts.get(
 let mode=['phantom','power'].includes(opts.get('path'))?opts.get('path'):'audio';
 let step=-1,stages,playing=false,zoomed=false,origin=0,progress=0,drag=null,frame;
 const pose=view.pose,defaultPose={...pose};
+const layouts=['assembled','exploded','touch','spread','stack'];
+let current='assembled',previous='assembled',lastCase='assembled';
 const pressed=(b,v)=>b.setAttribute('aria-pressed',String(v));
 const on=b=>b.getAttribute('aria-pressed')==='true';
 const kind={track:'Track',header:'Header',device:'Component',ribbon:'Ribbon',rail:'Inferred jumper',zone:'Net only'};
@@ -40,7 +42,9 @@ function updateTable(){
 function updateURL(){
  const s=new URLSearchParams({input:channel.value,out:output.value,path:mode});
  if(step>=0)s.set('step',step+1);
- if(on($('stack')))s.set('layout','stack');
+ s.set('layout',current);
+ if(!document.body.classList.contains('live'))s.set('view','trace');
+ if(current==='exploded')s.set('lift',$('lift').value);
  history.replaceState(null,'','#'+s);
 }
 function choose(n){
@@ -66,7 +70,7 @@ function choose(n){
 }
 function rebuild(initial=-1,preserve=false){
  stop();if(!preserve)reset();else zoomed=false;
- if(!on($('signal')))$('signal').click();
+ if(!preserve&&!on($('signal')))$('signal').click();
  for(const option of channel.options)option.disabled=mode==='phantom'&&+option.value>4;
  if(mode==='phantom'&&+channel.value>4)channel.value='1';
  output.disabled=mode!=='audio';
@@ -104,26 +108,82 @@ $('all').onclick=()=>{stop();reset();choose(-1)};
 $('fit').onclick=()=>{if(zoomed)reset();else{zoomed=true;view.centerStage();$('fit').textContent='Fit boards'}};
 channel.onchange=output.onchange=()=>rebuild();
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;rebuild()});
-function render(){view.render();view.paint(progress)}
+let queued;
+function render(){if(!queued)queued=requestAnimationFrame(()=>{queued=null;view.render();view.paint(progress)})}
 function reset(){
+ if($('hardware').value){layout(current);return}
  zoomed=false;Object.assign(pose,defaultPose);$('fit').textContent='Focus stage';render()
 }
-function layout(v){
- pressed($('stack'),v);pressed($('spread'),!v);
- view.layout(v);reset();updateURL()
+function layout(name,keepPose=false){
+ if(current!=='touch')previous=current;
+ current=name;$('hardware').value='';
+ const enclosed=['assembled','exploded','touch'].includes(name);
+ if(enclosed)lastCase=name;
+ const close=name==='touch',exploded=name==='exploded';
+ for(const id of layouts)pressed($(id),name===id);
+ document.body.dataset.layout=name;
+ $('lift-row').hidden=!exploded;
+ $('lift-value').textContent=$('lift').value+'%';
+ $('lcd-size').textContent=close?'↙ Back':'Enlarge ↗';
+ $('assembly-caption').textContent=close?'Drag faders vertically and pan knobs horizontally · M mutes · S solos':
+ exploded?'Upper deck · Pi 5 and touchscreen  /  Lower deck · four PCBs and RT-65B':
+ 'Tap the screen to mix · Red rocker controls power';
+ if(!keepPose){
+   defaultPose.angle=close?0:exploded?.24:enclosed?.115:.055;
+   defaultPose.tilt=close?0:exploded?-.97:enclosed?-.62:-.68;
+   Object.assign(pose,defaultPose);zoomed=false;$('fit').textContent='Focus stage';
+   pressed($('names'),!enclosed||exploded);
+   pressed($('signal'),!enclosed||exploded);
+ }
+ view.options(on($('names')),on($('signal')));
+ view.layout(name,+$('lift').value/100);
+ updateURL()
 }
-$('spread').onclick=()=>layout(false);$('stack').onclick=()=>layout(true);
+for(const id of layouts)$(id).onclick=()=>{
+ if(!document.body.classList.contains('live')&&!['spread','stack'].includes(id))$('desk-toggle').click();
+ layout(id)
+};
+$('lift').oninput=()=>layout('exploded',!$('hardware').value);
+$('hardware').onchange=e=>{
+ const name=e.target.value;
+ if(!name){layout(current);return}
+ const info={
+   pi:'Runs the touchscreen interface. The STM32 handles the audio.',
+   supply:'The RT-65B feeds the power distribution board.',
+   rocker:'Click the red switch to pause audio or restore power.',
+   analog:'Four combo inputs, four line inputs and the output stages.',
+   adc:'Two PCM1865 converters and the PCM1780 stereo DAC.',
+   dsp:'The STM32H755 processes the digital audio streams.',
+   power:'Distributes supply rails and generates the phantom feed.'
+ };
+ if(boardsNeeded(name)){
+   $('lift').value=100;layout('exploded');
+ }
+ function boardsNeeded(k){return ['adc','analog','power','dsp'].includes(k)}
+ $('hardware').value=name;$('assembly-caption').textContent=info[name];
+ pressed($('names'),false);pressed($('signal'),false);
+ view.options(false,false);pose.angle=0;pose.tilt=-.48;
+ view.inspect(name);
+};
+$('tap-lcd').onclick=()=>$('touch').click();
+$('lcd-size').onclick=()=>layout(current==='touch'?previous:'touch');
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&current==='touch')layout(previous)});
+$('path-toggle').addEventListener('click',()=>{if(!['stack','spread'].includes(current))layout('spread')});
+$('desk-toggle').addEventListener('click',()=>{if(!document.body.classList.contains('live'))layout(lastCase)});
+
 $('reset').onclick=reset;
 $('top').onclick=()=>{reset();pose.angle=pose.tilt=0;render()};
 for(const b of [$('names'),$('signal')])b.onclick=()=>{
  pressed(b,!on(b));view.options(on($('names')),on($('signal')));view.paint(progress);
 };
 function zoom(f){
+ if(current==='touch')return;
  const value=Math.min(7,Math.max(.65,pose.zoom*f));
  pose.panX*=value/pose.zoom;pose.panY*=value/pose.zoom;pose.zoom=value;render();
 }
 $('plus').onclick=()=>zoom(1.3);$('minus').onclick=()=>zoom(1/1.3);
 canvas.onpointerdown=e=>{
+ if(current==='touch')return;
  canvas.setPointerCapture(e.pointerId);
  drag={x:e.clientX,y:e.clientY,pose:{...pose},pan:e.shiftKey||!renderer||(e.pointerType==='touch'&&pose.zoom>1.1)}
 };
@@ -138,6 +198,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>drag=n
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0013))},{passive:false});
 canvas.onkeydown=e=>{
  if(e.key==='Home')reset();
+ if(current==='touch')return;
  if(!e.key.startsWith('Arrow'))return;
  e.preventDefault();
  const x=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),y=Number(e.key==='ArrowUp')-Number(e.key==='ArrowDown');
@@ -146,16 +207,29 @@ canvas.onkeydown=e=>{
  render();
 };
 $('share').onclick=async()=>{
- const address='https://mwmeyers03.github.io/mixer/'+location.hash+'&view=trace';
+ const address='https://mwmeyers03.github.io/mixer/'+location.hash;
  try{await navigator.clipboard.writeText(address);$('share').textContent='Copied';setTimeout(()=>$('share').textContent='Copy link',1600)}
  catch{prompt('Link to this configuration',address)}
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)stop()});
 new ResizeObserver(render).observe(el);
 rebuild(Number(opts.get('step'))-1);
-if(opts.get('layout')==='stack')layout(true);
+if(opts.has('lift'))$('lift').value=opts.get('lift');
+const trace=opts.get('view')==='trace'||step>=0||mode!=='audio'||(!opts.has('layout')&&output.value!=='left');
+layout(layouts.includes(opts.get('layout'))?opts.get('layout'):trace?'spread':'assembled');
 startDesk(view,(i,right)=>{
   mode='audio';channel.value=i+1;output.value=right?'right':'left';
   rebuild(-1,true);
-},()=>mode==='audio');
+},()=>mode==='audio',trace);
+$('path-toggle').addEventListener('click',updateURL);
+$('desk-toggle').addEventListener('click',updateURL);
+updateURL();
+window.addEventListener('hashchange',()=>{
+ const link=new URLSearchParams(location.hash.slice(1));
+ const name=link.get('layout');
+ if(!layouts.includes(name))return;
+ $(link.get('view')==='trace'?'path-toggle':'desk-toggle').click();
+ layout(name);
+ document.querySelector('.console').scrollIntoView({block:'start'});
+});
 })();

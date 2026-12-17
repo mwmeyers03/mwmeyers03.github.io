@@ -130,3 +130,19 @@ body:has(.pcb.wide){overflow:hidden}
 @media(max-width:1250px){.explore small{font-size:12px}.explore a{gap:8px}.explore b{font-size:14px}}
 @media(max-width:1060px){.explore{grid-template-columns:repeat(2,1fr)}.explore a{padding:14px 0}}
 @media(max-width:650px){.explore{grid-template-columns:1fr}.explore a{padding:12px 0;gap:14px}.explore a+a{border-top:1px solid var(--line)}.explore small{display:block;margin-top:1px}.explore+#projects{padding-top:32px}}
+
+.directory-ready #nav{margin:0;gap:clamp(16px,2vw,34px)}
+.directory-ready .links{gap:14px}
+.directory-ready .menu{display:none}
+.directory-ready .mast{width:min(1410px,92vw)}
+.directory-ready #nav a{white-space:nowrap}
+.cad-feature{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}
+.cad-feature a{border:1px solid var(--line);border-radius:12px;background:linear-gradient(115deg,#101e23,#0c1219);display:grid;gap:8px;padding:22px 26px;color:var(--sub);font-size:14px}
+.cad-feature a:hover{border-color:#3f887d}
+.cad-feature strong{font:600 23px/1.25 Space,sans-serif;color:var(--text)}
+.cad-feature .kicker{color:var(--accent)}
+@media(max-width:1120px){.directory-ready .links .social{display:none}.directory-ready #nav{font-size:13px;gap:15px}}
+@media(max-width:940px){.directory-ready #nav a:nth-child(n+4){display:none}.directory-ready .mast{height:65px}}
+@media(max-width:740px){.directory-ready .links{gap:12px}.cad-feature{grid-template-columns:1fr}.directory-ready .links .resume{padding:0 10px}.actions .button{padding:0 13px;gap:6px}}
+@media(max-width:430px){.directory-ready .links .resume svg{display:none}.directory-ready .links .resume{font-size:12px}.actions .button{font-size:12px;padding:0 10px}}
+@media(max-width:355px){.directory-ready .links .resume{display:none}.actions .button{padding:0 8px}}

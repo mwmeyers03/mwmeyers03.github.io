@@ -20,6 +20,7 @@ function check(source,href){
 for (const file of files) {
     if(!/^[^.].*\.html$/.test(file))continue;
     assets.add(file);
+    assert(read(file).includes('navigation.js'),file+' missing directory');
     for(const [,ref] of read(file).matchAll(/(?:src|href)="([^"]+)"/g))check(file,ref);
 }
 for (const project of projects){
@@ -83,7 +84,7 @@ assert.equal(Object.keys(pins).length,20);
 assert.deepEqual(pins,ribbon('adc','J1'));
 for(const [path,ids] of Object.entries({
     coursework:['vision','radio','analog','mips','embedded','logic','learning','saw','field'],
-    rf:['waveguide','link','method'],mixer:['build','connections','listen','strips','bounce'],cad:['panel-tab','fin-tab','method']
+    rf:['waveguide','link','method'],mixer:['build','connections','listen','strips','bounce','lcd','rocker','hardware','lift','assembled','exploded','touch'],cad:['panel-tab','fin-tab','method']
 })){
     const html=read(path+'/index.html');
     assert(read('index.html').includes('href="'+path+'/index.html"'));

@@ -1,8 +1,8 @@
-function startDesk(view,selectRoute,isAudio){
+function startDesk(view,selectRoute,isAudio,trace){
  const $=id=>document.getElementById(id);
  const {voices,blank,stems,graph,period}=MixerAudio;
  const states=voices.map((_,i)=>blank(i)),files=Array(8).fill(null),names=voices.slice(),loads=Array(8).fill(0);
- let ctx,demo,engine,index=0,active=false,busy=false,chosen=0;
+ let ctx,demo,engine,index=0,active=false,busy=false,chosen=0,powered=true;
  const db=n=>n<=-60?'−∞ dB':(n>0?'+':'')+String(n).replace('-','−')+' dB';
  const mark=(b,x)=>b.setAttribute('aria-pressed',String(x));
  const alertText=msg=>{$('alert').textContent=msg;$('alert').hidden=!msg};
@@ -38,6 +38,41 @@ function startDesk(view,selectRoute,isAudio){
    fader.ondblclick=()=>{states[i].db=0;select(i)};
    return {div,small,pick,mute,solo,fader,out:div.querySelector('output'),label:div.querySelector('strong'),compact:small.firstChild,meters:[div.querySelector('i'),small.lastChild]};
  });
+ const lcd=[...voices,'Main'].map((label,i)=>{
+   const cell=document.createElement('div'),main=i===8;
+   const title=main?'Master':'Channel '+(i+1);
+   cell.innerHTML='<button class="lcd-pick"></button><div class="dial"></div><div class="lcd-slide"><i></i><input type="range" aria-label="Touchscreen '+title+' level" min="-60" max="'+(main?0:6)+'"></div><output></output><div class="lcd-btns">'+(main?'<button>Clear S</button>':'<button aria-label="Touchscreen mute '+(i+1)+'">M</button><button aria-label="Touchscreen solo '+(i+1)+'">S</button>')+'</div>';
+   $('lcd-bank').append(cell);
+   const [pick,m,s]=cell.querySelectorAll('button'),slider=cell.querySelector('input');
+   pick.textContent=label;
+   pick.onclick=()=>main?$('master').focus():select(i);
+   m.onclick=()=>main?$('clear-solos').click():toggle(i,'mute');
+   if(s)s.onclick=()=>toggle(i,'solo');
+   slider.oninput=()=>{
+     if(main){$('master').value=slider.value;refresh()}
+     else{states[i].db=Number(slider.value);select(i)}
+   };
+   const dial=cell.querySelector('.dial');
+   if(!main){
+     Object.assign(dial,{tabIndex:0,title:'Pan · drag left or right, double click to center'});
+     dial.setAttribute('role','slider');dial.setAttribute('aria-label',title+' pan');
+     dial.setAttribute('aria-valuemin','-100');dial.setAttribute('aria-valuemax','100');
+     const adjust=v=>{states[i].pan=Math.max(-100,Math.min(100,Math.round(v)));select(i)};
+     let start;
+     dial.onpointerdown=e=>{start={x:e.clientX,v:states[i].pan};dial.setPointerCapture(e.pointerId);select(i)};
+     dial.onpointermove=e=>{if(start)adjust(start.v+2*(e.clientX-start.x))};
+     dial.onlostpointercapture=()=>start=null;
+     dial.ondblclick=()=>adjust(0);
+     dial.onkeydown=e=>{
+       if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
+       e.preventDefault();adjust(e.key==='Home'?-100:e.key==='End'?100:states[i].pan+(e.key==='ArrowRight'?5:-5));
+     };
+   }else{dial.textContent='L/R';dial.classList.add('stereo')}
+   const bar=cell.querySelector('i');
+   if(!main)strips[i].meters.push(bar);
+   return {cell,pick,slider,m,s,bar,read:cell.querySelector('output'),dial:cell.querySelector('.dial')}
+ });
+ $('lcd-play').onclick=()=>$('listen').click();
  const buffers=()=>demo.map((b,i)=>files[i]||b);
  const master=()=>+$('master').value;
  let shown='';
@@ -65,6 +100,12 @@ function startDesk(view,selectRoute,isAudio){
      fader.value=t.db;fader.setAttribute('aria-valuetext',db(t.db));out.textContent=db(t.db);
      label.textContent=names[i];compact.textContent=(t.mute?'M ':t.solo?'S ':'')+(i+1)+' '+names[i];
    });
+   lcd.forEach(({cell,pick,slider,m,s,read,dial},i)=>{
+     const t=states[i],v=t?t.db:master();
+     slider.value=v;read.textContent=db(v).replace(' dB','');
+     slider.setAttribute('aria-valuetext',db(v));dial.style.transform='rotate('+((t?.pan||0)*1.32)+'deg)';
+     if(t){dial.setAttribute('aria-valuenow',t.pan);mark(m,t.mute);mark(s,t.solo);pick.textContent=names[i];cell.classList.toggle('selected',i===index)}
+   });
    engine?.update(master());
  }
  function init(){
@@ -81,11 +122,12 @@ function startDesk(view,selectRoute,isAudio){
    engine=graph(ctx,buffers(),states,master(),ctx.currentTime+.035);
  }
  function status(){
-   active=ctx?.state==='running'&&!!engine;
+   active=powered&&ctx?.state==='running'&&!!engine;
+   $('lcd-play').textContent=active?'Ⅱ Pause':'▶ Play';
    $('listen').textContent=active?'Ⅱ Pause':'▶ Play mix';mark($('listen'),!!active);
  }
  $('listen').onclick=async()=>{
-   if(busy)return;busy=true;alertText('');
+   if(busy||!powered)return;busy=true;alertText('');
    try{
      init();
      if(active)await ctx.suspend();
@@ -94,6 +136,20 @@ function startDesk(view,selectRoute,isAudio){
    }catch(e){alertText('Audio could not start. Check your browser’s sound permissions.')}
    finally{busy=false}
  };
+ function power(){
+   if(busy)return;
+   powered=!powered;
+   for(const id of ['rocker','power'])mark($(id),powered);
+   document.body.classList.toggle('power-off',!powered);
+   for(const id of ['listen','restart','master','editor','strips','lcd','bounce','clear-solos','reset-mix','play'])$(id).inert=!powered;
+   if(!powered){
+     if($('play').textContent.includes('Pause'))$('play').click();
+     if(engine)ctx.suspend().then(status);
+   }
+   view.power(powered);status();
+   alertText(powered?'':'Power off · Use the red switch or ⏻ to turn the mixer back on.');
+ }
+ $('power').onclick=$('rocker').onclick=power;
  $('restart').onclick=()=>{if(engine)rebuild();$('clock').textContent='0:00'};
  $('master').oninput=()=>refresh();
  $('mute').onclick=()=>toggle(index,'mute');$('solo').onclick=()=>toggle(index,'solo');
@@ -159,7 +215,8 @@ function startDesk(view,selectRoute,isAudio){
      const peak=active?engine.channels[i].post.read():0;
      if(i===index)post=peak;s.meters.forEach(m=>level(m,peak))
    });
-   bars.forEach((m,i)=>level(m,active?engine.sides[i].read():0));
+   const peaks=[...bars].map((m,i)=>{const p=active?engine.sides[i].read():0;level(m,p);return p});
+   level(lcd[8].bar,Math.max(...peaks));
    if(!document.body.classList.contains('live'))return;
    const pre=active?bus.pre.read():0;
    pen.clearRect(0,0,640,98);
@@ -176,7 +233,7 @@ function startDesk(view,selectRoute,isAudio){
    view.paint(0);
  };
  $('terminals').addEventListener('click',e=>{if(e.target.closest('button'))$('path-toggle').click()},true);
- if(location.hash.includes('view=trace')||location.hash.includes('step=')||!isAudio()||$('output').value!=='left')$('path-toggle').click();
+ if(trace)$('path-toggle').click();
  index=+$('channel').value-1;refresh(document.body.classList.contains('live'));
  window.addEventListener('pagehide',()=>{if(active)ctx.suspend().then(status)});
  requestAnimationFrame(tick);

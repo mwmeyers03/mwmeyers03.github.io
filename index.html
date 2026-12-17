@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="board.css">
   <link rel="stylesheet" href="evidence.css">
+  <script defer src="navigation.js"></script>
   <script defer src="three.min.js"></script>
   <script defer src="signals.js"></script>
   <script defer src="projects.js"></script>
@@ -50,7 +51,7 @@
 <header><div class="wrap mast">
   <a class="logo" href="#top" aria-label="Michael Meyers, home"><img src="assets/mm.svg" alt="" width="64" height="32"></a>
   <nav id="nav" aria-label="Main">
-    <a href="#projects">Projects</a><a href="#lab">Signal lab</a><a href="#experience">Experience</a><a href="#education">Education</a><a href="#contact">Contact</a>
+    <a href="#projects">Projects</a><a href="mixer/index.html">Mister Mixer</a><a href="cad/index.html">Mechanical CAD</a><a href="coursework/index.html">Coursework</a><a href="#experience">Experience</a>
   </nav>
   <div class="links">
     <button id="finder" aria-label="Search portfolio" aria-haspopup="dialog" title="Search projects, reports, boards and work experience (/)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
@@ -68,7 +69,7 @@
         <h1>Michael Meyers</h1>
         <p>Electronics Engineer II at <strong>Lockheed Martin Space</strong>. <span class="bio-break"></span>I led PCB layout for an eight-channel mixer. My work spans mechanical CAD, audio DSP and computer vision.</p>
         <div class="actions"><a class="button fill" href="#projects">View projects <svg class="down"><use href="#arrow"/></svg></a>
-        <a class="button" href="acoustic-lens/index.html"><svg><use href="#wave"/></svg> Audio studio</a></div>
+        <a class="button" href="cad/index.html">Mechanical CAD <svg><use href="#out"/></svg></a></div>
       </div>
       <section class="exhibit" aria-label="Interactive portfolio">
         <div class="pcb" id="pcb">
@@ -149,7 +150,7 @@
   </section>
   <div class="wrap explore" role="group" aria-label="Interactive projects">
     <a href="mixer/index.html"><span>01</span><div><b>Play the mixer ↗</b><small>Eight tracks across four boards</small></div></a>
-    <a href="cad/index.html"><span>02</span><div><b>Mechanical CAD ↗</b><small>Fusion panels and SolidWorks fins</small></div></a>
+    <a href="acoustic-lens/index.html"><span>02</span><div><b>Audio studio ↗</b><small>Run AcousticLens in your browser</small></div></a>
     <a href="rf/index.html"><span>03</span><div><b>Explore the RF lab ↗</b><small>A QPSK link at 38 GHz</small></div></a>
     <a href="coursework/index.html"><span>04</span><div><b>Browse coursework ↗</b><small>Nine engineering experiments</small></div></a>
   </div>
@@ -160,6 +161,10 @@
       </div>
     </div>
     <div id="cards"></div>
+    <div class="cad-feature">
+      <a href="cad/index.html"><span class="kicker">Mechanical CAD · Fusion</span><strong>Mixer enclosure ↗</strong><span>Compare five panel revisions with the PCB mounts.</span></a>
+      <a href="cad/index.html#fin"><span class="kicker">Mechanical CAD · SolidWorks</span><strong>Fin profiles ↗</strong><span>Overlay the two DXF drawings and compare dimensions.</span></a>
+    </div>
     <div class="project-actions"><button class="button more" id="more" aria-expanded="false" aria-controls="cards">Show all projects</button>
     <a class="button" href="notes/index.html">17 technical notes <svg><use href="#arrow"/></svg></a>
     <button class="button" id="library" aria-haspopup="dialog">16 reports <svg><use href="#out"/></svg></button></div>

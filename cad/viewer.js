@@ -185,5 +185,6 @@ canvas.onkeydown=e=>{
    e.preventDefault();yaw+=.08*((e.key==='ArrowRight')-(e.key==='ArrowLeft'));tilt+=.08*((e.key==='ArrowUp')-(e.key==='ArrowDown'));draw()
  }else if(e.key==='Home')reset();else if(e.key==='+')scale(1.25);else if(e.key==='-')scale(.8)
 };
+window.addEventListener('hashchange',()=>{if(location.hash==='#fin'||location.hash==='#panels'){choose(location.hash==='#fin'?'sep':'pair');window.scrollTo(0,0)}});
 choose(location.hash==='#fin'?'sep':'pair');new ResizeObserver(draw).observe(box);
 })();

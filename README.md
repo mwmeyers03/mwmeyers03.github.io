@@ -2,9 +2,15 @@
 
 Open `index.html` in a modern browser or serve this directory from a static host such as GitHub Pages. Keep the relative paths intact. All runtime libraries, fonts and examples are included. No build or package install is required.
 
+## Navigation
+
+The homepage links directly to Mechanical CAD and Mister Mixer. **All sections** opens the same directory from the homepage, project tools, course gallery and technical notes. Use Escape to dismiss it.
+
 ## Play the mixer
 
 [Open the eight-channel desk](https://mwmeyers03.github.io/mixer/) and press **Play mix**. Select a strip, then solo it and change its EQ, pan, level, compression or echo. A stereo meter and two waveform taps show output, input and post-fader signals. The moving lights follow the selected route with time scaled for visibility. **Pin trace** opens the layout walkthrough.
+
+The [assembled view](https://mwmeyers03.github.io/mixer/) combines all four boards with a functioning display and power switch, plus models of the Raspberry Pi 5 and RT-65B. Drag the [touchscreen](https://mwmeyers03.github.io/mixer/#layout=touch) faders vertically and the pan knobs horizontally. The red rocker pauses playback and preserves the mix. In the [exploded view](https://mwmeyers03.github.io/mixer/#layout=exploded), adjust separation or choose a component under Inspect. The enclosure adapts dimensions from Fusion v3 cutouts to the final report’s approximate footprint. Use the separate CAD viewer for the original revision geometry.
 
 The demo synthesizes an original 100 BPM loop locally. Choose **Load audio** on any strip to replace its part with your own mono or stereo file. The Web Audio graph folds stereo input down to mono per strip. Files stay in the browser. **Save loop WAV** renders the first 9.6 seconds at 48 kHz in 16-bit stereo. The graph models a mixing workflow independently of the STM32 firmware.
 

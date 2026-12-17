@@ -1,0 +1,82 @@
+#viewport{isolation:isolate}
+#power{font-size:21px;line-height:1;padding:5px 9px}
+#power[aria-pressed=false]{color:#ff987a;background:#41211f}
+#lcd,#rocker{position:absolute;inset:0 auto auto 0;transform-origin:0 0;touch-action:none;user-select:none}
+#lcd{width:856px;height:488px;background:linear-gradient(105deg,#ceeaff,#75adff);color:#102e65;font:600 21px Inter,Arial,sans-serif;box-shadow:0 0 18px #509bec66;overflow:hidden}
+#lcd button{font:inherit;padding:0;color:#112f5b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0;border:1px solid #376ea866;border-radius:7px}
+#lcd button:hover,#lcd button[aria-pressed=true]{background:#103874;color:white}
+#lcd button:focus-visible,#lcd input:focus-visible{outline-color:#fff;outline-width:4px}
+.lcd-head{display:flex;align-items:center;padding:8px 14px;gap:10px;height:66px;border-bottom:1px solid #284f8f88}
+.lcd-head strong{font-size:26px;margin-right:auto;letter-spacing:-1px}
+#lcd .lcd-head button{padding:7px 17px;background:#1859ba;color:white}
+#lcd-bank{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));height:422px}
+#lcd-bank>div{display:flex;gap:7px;flex-direction:column;align-items:center;min-width:0;border-right:1px solid #244d8038;padding:8px 3px}
+#lcd-bank .selected{background:#f4fbff60;box-shadow:inset 0 5px #1859ba}
+#lcd-bank>div:last-child{background:#3282e626}
+#lcd .lcd-pick{width:100%;font-weight:700;border:0;height:40px}
+#lcd .dial{border-radius:100%;width:50px;height:50px;background:linear-gradient(135deg,#2d5796,#0c2456);box-shadow:inset 0 0 0 2px #91cfff,0 2px 3px #16468140}
+.dial:before{content:'';display:block;height:43%;width:4px;margin:0 auto;background:#fff}
+.lcd-slide{display:flex;flex:1;align-items:center;width:76px;gap:6px;background:repeating-linear-gradient(#31569899 0 2px,transparent 2px 10%) 32px 50%/44px 92% no-repeat}
+.lcd-slide input[type=range]{writing-mode:vertical-lr;direction:rtl;height:215px;width:60px;background:linear-gradient(#123574,#1450a5) center/16px 96% no-repeat;touch-action:none}
+.lcd-slide input[type=range]::-webkit-slider-thumb{width:49px;height:36px;background:linear-gradient(#246ad5,#0f3681 44%,#fff 44% 56%,#214c9b 56%,#1555af);border-radius:7px}
+.lcd-slide i{height:92%;width:10px;background:#24528850;border-radius:5px}
+.lcd-slide i:after{content:'';display:block;height:100%;background:linear-gradient(#ef814a,#ffdd70 10%,#00a578 33%,#048767);clip-path:inset(calc(100% - 100% * var(--v,0)) 0 0)}
+#lcd output{font:600 21px/1.1 monospace}
+.lcd-btns{display:flex;gap:3px;width:100%}
+#lcd .lcd-btns button{flex:1;height:43px;font-size:21px}
+#lcd #tap-lcd{position:absolute;inset:0;width:100%;height:100%;border:0;background:none;cursor:zoom-in}
+body[data-layout=touch] #tap-lcd{display:none}
+#rocker{width:72px;height:76px;padding:0;border:3px solid #671315;border-radius:7px;box-shadow:0 4px 3px #0008,inset 0 3px #ff967a;background:linear-gradient(#d52e18,#ff5237 48%,#d81a09 52%,#921402);color:white;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center}
+#rocker b{font:600 24px/1 Arial}
+#rocker[aria-pressed=false]{background:linear-gradient(#4a1110,#732719)}
+.power-off #lcd{background:#09121c;box-shadow:none}
+.power-off #lcd>*{visibility:hidden}
+.power-off :is(#strips,#editor,.master,#listen){opacity:.48}
+#assembly-caption,#lift-row{font:var(--mono);color:#bad3df;display:flex;align-items:center;justify-content:center;gap:15px;text-align:center;padding:10px 12px}
+#lift-row{background:#111c26;color:#cbdee7}
+#lift-row input{width:min(40%,340px)}
+#lift-value{color:var(--mint);width:46px}
+body:is([data-layout=spread],[data-layout=stack]) #assembly-info,body:not([data-layout=spread],[data-layout=stack]) .key,body[data-layout=touch] :is(.tools,.zoom,#monitor),body:not(.live) :is(#assembled,#exploded,#touch){display:none}
+body:not([data-layout=spread],[data-layout=stack]) .figure{grid-template-rows:1fr auto}
+.live:not([data-layout=spread],[data-layout=stack]) #viewport{min-height:clamp(415px,51vh,620px)}
+body[data-layout=touch] #viewport{cursor:default}
+.assembly-links{display:flex;flex-wrap:wrap;gap:14px 24px;font-size:14px;padding-top:22px}
+.live .topline{flex-wrap:wrap;gap:4px}
+.live .topline button{white-space:nowrap}
+@media(min-width:1100px){body[data-layout=assembled] #tap-lcd{display:none}}
+@media(max-width:1000px){.live .topline{justify-content:center}.live .topline button{padding:6px 9px}}
+@media(max-width:870px){
+.live:not([data-layout=spread],[data-layout=stack]) .stage{grid-template-columns:1fr}
+.live:not([data-layout=spread],[data-layout=stack]) #viewport{min-height:0;height:clamp(255px,64vw,485px)}
+.live:not([data-layout=spread],[data-layout=stack]) #viewport canvas{height:100%}
+.live:not([data-layout=spread],[data-layout=stack]) #monitor{display:none}
+.live .topline .modes{justify-content:center;width:auto}
+.live .topline .tools{width:auto;justify-content:center}
+.live .topline button{font-size:12px;padding:6px 7px}
+.live #stack{display:none}
+#assembly-caption{font-size:11px}
+}
+@media(max-width:690px){
+.live .topline{flex-wrap:wrap;gap:2px;padding:4px}
+.live .topline .tools{width:100%}
+.live .topline #signal,.live .topline #top{display:inline-block}
+.live .topline button{font-size:11px;padding:4px 6px}
+#power{font-size:18px;padding:5px}
+#lift-row{font-size:11px;gap:6px}
+.live[data-layout=exploded] #viewport{height:90vw}
+#assembly-caption{padding:7px}
+}
+@media(max-width:370px){.live .topline button{font-size:10px;padding:4px}.deskbar{justify-content:center;gap:2px}#power{padding:3px}}
+
+
+.console,#connections,#build{scroll-margin-top:75px}
+
+#lcd .dial[role=slider]{cursor:ew-resize;outline-offset:3px}
+#lcd .dial.stereo{display:grid;place-items:center;font-size:18px;color:white}
+#lcd .stereo:before{display:none}
+
+#assembly-info{display:flex;gap:9px;align-items:center;padding:8px 12px;background:#0f1921}
+#assembly-info select{width:165px;margin:0;padding:6px;min-height:32px}
+#assembly-info #assembly-caption{padding:3px;flex:1;font-size:11px}
+body[data-layout=touch] #assembly-info :is(label,select){display:none}
+@media(max-width:740px){#assembly-info{flex-wrap:wrap;justify-content:center;padding:7px;gap:4px 9px}#assembly-info #assembly-caption{flex-basis:100%}}

@@ -8,12 +8,14 @@
 <link rel="stylesheet" href="../mixer/mixer.css"><link rel="stylesheet" href="cad.css"><link rel="icon" href="../assets/mm.svg">
 <script defer src="../three.min.js"></script><script defer src="../pcb-data.js"></script><script defer src="../board-model.js"></script>
 <script defer src="profiles.js"></script><script defer src="viewer.js"></script>
+<script defer src="../navigation.js"></script>
 </head>
 <body>
 <header><a href="../index.html"><img width="52" src="../assets/mm.svg" alt="Michael Meyers"> <span>Portfolio</span></a><nav><a href="../mixer/index.html">Play mixer ↗</a><a href="#method">Design notes</a></nav></header>
 <main>
 <div class="title"><div><div class="eyebrow">Mechanical design / 2022–25</div><h1>From sketch to assembly</h1></div>
 <p>Fit the mixer boards to their acrylic mounting plate, or compare two SolidWorks fin profiles that share a six-inch mounting tab.</p></div>
+<div class="to-mixer"><a href="../mixer/index.html">Full mixer with touchscreen ↗</a><a href="../mixer/index.html#layout=exploded">Exploded assembly ↗</a></div>
 <section class="console">
 <div class="topline"><div class="modes"><button id="panel-tab">Mixer enclosure</button><button id="fin-tab">Fin profiles</button></div>
 <div class="tools"><button id="model">3D</button><button id="drawing">Drawing</button><button id="home">Reset view</button></div></div>
@@ -42,7 +44,7 @@
 <p>Our UCF team built Mister Mixer with two acrylic levels and threaded supports. I led PCB layout. Here I compared five Fusion profiles with the hole coordinates in the team’s KiCad boards.</p>
 <p>The base changed between revisions 7 and 8. The rectangular hole pattern at the right moved 5 mm right and the power board pattern moved 5 mm down. Revision 9 adds three 6.35 mm holes. The top and base share those centers and a fourth, smaller one.</p>
 <p>The power mount pattern matches the PCB’s 54.4 × 35 mm spacing. The analog board has small offsets from the rectangular pattern. With the two centroids aligned, the largest center mismatch is <strong id="error"></strong>. Hole position alone cannot establish fit after fabrication.</p>
-<a href="../mixer/index.html#build">See the assembled hardware ↗</a></article>
+<a href="../mixer/index.html">Use the complete mixer ↗</a> · <a href="../mixer/index.html#layout=exploded">Explode the assembly ↗</a></article>
 <article><div class="eyebrow">02 · SolidWorks / DXF</div><h2>Keeping the mounting tab</h2>
 <p>I exported two fin profiles a month apart. The August drawing has thirteen straight edges. The September revision has eight. The mounting tab stayed six inches wide while the area of the complete silhouette fell by <strong id="reduction"></strong>.</p>
 <p>I also compared the four outer vertices of the September drawing with my saved OpenRocket profile. After aligning the leading root point and converting both files to millimetres, the largest difference is <strong id="delta"></strong>. This comparison checks how closely the simulation geometry follows the drawing.</p>

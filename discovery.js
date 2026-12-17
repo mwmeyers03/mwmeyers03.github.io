@@ -161,8 +161,10 @@ function showFinder(){
       return ['Mixer PCB',title,'#board-'+id,'KiCad hardware '+Object.entries(mixerBoards[id].parts).map(([ref,x])=>ref+' '+x.v).join(' ')]
    }),
    ...projects.map(p=>['Project',p.title,'#project-'+p.id,[p.type,p.date,p.intro,p.summary,p.tags,p.categories,p.detail].join(' ')]),
+   ['Mixer','Exploded mixer assembly','mixer/index.html#layout=exploded','Pi 5 Raspberry power switch supply RT-65B acrylic enclosure'],
+   ['Mixer','Touchscreen controls','mixer/index.html#layout=touch','mix fader hardware desk'],
    ['Mixer','Play eight channels through four boards','mixer/index.html','Mister Mixer KiCad XLR ribbon PCM1865 phantom power audio DSP WAV EQ fader'],
-   ['CAD','Mixer panel revisions','cad/index.html','Mechanical Fusion 360 Autodesk acrylic case enclosure PCB mounting holes'],
+   ['CAD','Mixer panel revisions','cad/index.html','Mechanical CAD Fusion 360 Autodesk acrylic case enclosure PCB mounting holes'],
    ['CAD','Fin profiles · SolidWorks','cad/index.html#fin','Mechanical DXF dimensions OpenRocket tab'],
    ['RF lab','QPSK through a tunable 38 GHz notch','rf/index.html#link','EEE 5555 filter BER constellation'],
    ['RF lab','Waveguide phase vs HFSS','rf/index.html#waveguide','Ansys cutoff TE10 dispersion'],

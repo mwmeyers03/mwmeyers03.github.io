@@ -13,6 +13,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.conta
 function highlightNav(){
   const end=window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-2;
   for(const a of nav.children){
+    if(!a.hash)continue;
     const {top,bottom}=$(a.hash).getBoundingClientRect();
     if(end?a.hash==='#contact':top<145&&bottom>=145)a.setAttribute('aria-current','location');
     else a.removeAttribute('aria-current');

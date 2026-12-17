@@ -94,6 +94,8 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
      }
    }
  }
+ const cabinet=compact?null:mixerCabinet(T,root,renderer,boards,project);
+ let layout='spread',lift=1,powered=true;
  function setStack(value){
    stacked=value;
    // Align J4.1 over J13.1. The second header spacing differs by 0.025 mm.
@@ -101,6 +103,9 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
      const j4=MixerPath.pin('D.J4.1');
      boards.dsp.position.copy(pad('C.J13.1',12.8)).sub(v(j4.x,j4.y,0));
    }else boards.dsp.position.set(...layouts.dsp);
+   if(layout==='exploded'){
+     boards.dsp.position.add(v(164*lift,-43*lift,24*lift));
+   }
    mates.visible=!stacked;
    compute();
  }
@@ -140,6 +145,14 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
    }
  }
  let projected=[];
+ function projectRoute(){
+   projected=paths.map(chains=>chains.map(chain=>chain.map(seg=>({...seg,points:seg.pts.map(project)}))));
+ }
+ let pending;
+ function schedule(){
+   if(pending)return;
+   pending=requestAnimationFrame(()=>{pending=null;render()});
+ }
  function render(){
    width=canvas.clientWidth;height=canvas.clientHeight;if(!width||!height)return;
    ratio=Math.min(compact?1.7:2,Math.max(1,devicePixelRatio));
@@ -149,7 +162,7 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
      }
    }else{canvas.width=width*ratio;canvas.height=height*ratio}
    if(overlay){overlay.width=width*ratio;overlay.height=height*ratio;ctx.setTransform(ratio,0,0,ratio,0,0)}
-   root.rotation.set(renderer?pose.tilt:0,0,pose.angle,'XYZ');root.updateMatrixWorld(true);
+   root.rotation.set(renderer?pose.tilt:layout==='exploded'?-.94:0,0,pose.angle,'XYZ');root.updateMatrixWorld(true);
    const bounds=new T.Box3();
    for(const [id,g] of Object.entries(boards)){
      const b=mixerBoards[id];
@@ -157,15 +170,18 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
        bounds.expandByPoint(local(id,a*b.w/2,s*b.h/2,z).applyMatrix4(root.matrixWorld));
      }
    }
+   cabinet?.extend(bounds);
    const dim=bounds.getSize(v()),center=bounds.getCenter(v());
    scale=Math.min(width*(compact?.98:.92)/dim.x,height*(compact?.96:.88)/dim.y)*pose.zoom;
    camera.right=width/scale/2;camera.top=height/scale/2;
    camera.left=-camera.right;camera.bottom=-camera.top;
    camera.position.x=center.x-pose.panX/scale;camera.position.y=center.y+pose.panY/scale;
    camera.updateProjectionMatrix();camera.updateMatrixWorld();
-   if(renderer)renderer.render(scene,camera);else drawMap();
-   projected=paths.map(chains=>chains.map(chain=>chain.map(seg=>({...seg,points:seg.pts.map(project)}))));
-   paint(0);
+   if(renderer)renderer.render(scene,camera);else{
+     drawMap();cabinet?.fallback(canvas.getContext('2d'),scale)
+   }
+   cabinet?.hud();
+   projectRoute();paint(0);
  }
  function paint(progress,audio){
    if(!ctx)return;
@@ -177,7 +193,8 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
      ctx.lineWidth=w;ctx.strokeStyle=style;ctx.setLineDash(dash);ctx.beginPath();
      points.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
    }
-   if(showRoute){
+   if(cabinet?.focus)return;
+   if(showRoute&&powered){
      ctx.lineCap='round';ctx.lineJoin='round';
      projected.forEach((chains,i)=>chains.forEach((chain,j)=>chain.forEach(seg=>{
        const bright=active.includes(i),c=color(seg,i),pt=seg.points;
@@ -215,15 +232,17 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
        }
      }
    }
+   cabinet?.guides(ctx);
    if(showLabels){
      for(const [id,b] of Object.entries(boards)){
        const board=mixerBoards[id];
-       const [x,y]=project(local(id,0,id==='adc'&&stacked?board.h*.27:-board.h*.43,2));
+       const [x,y]=project(local(id,0,id==='adc'&&layout==='stack'?board.h*.27:-board.h*.43,2));
        ctx.font='500 '+(width<500?10:12)+'px Mono,monospace';
        const label=boardNames[id],w=ctx.measureText(label).width+18;
        ctx.fillStyle='#071119ea';ctx.beginPath();ctx.roundRect(x-w/2,y-11,w,22,4);ctx.fill();
        ctx.fillStyle=colors[id];ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y+1);
      }
+     cabinet?.labels(ctx);
    }
  }
  function centerStage(){
@@ -244,8 +263,19 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
    });renderer?.renderLists.dispose();
  }
  return {render,paint,pose,dispose,centerStage,
-   layout:flag=>{setStack(flag);render()},
-   trace:(list,n)=>{route=list;focus=n;compute();render()},
+   layout:(name,t)=>{
+     layout=name;lift=t;cabinet.arrange(name,t);setStack(name!=='spread');schedule()
+   },
+   inspect:name=>{
+     pose.panX=pose.panY=0;pose.zoom=1;
+     render();
+     const [p,size]=cabinet.target(name),[x,y]=project(p);
+     pose.zoom=Math.min(6,.91*Math.min(width,height)/(size*scale));
+     pose.panX=(width/2-x)*pose.zoom;pose.panY=(height/2-y)*pose.zoom;
+     render()
+   },
+   power:on=>{powered=on;cabinet.power(on);render()},
+   trace:(list,n)=>{route=list;focus=n;compute();projectRoute();paint(0)},
    options:(labels,signal)=>{showLabels=labels;showRoute=signal;paint(0)}
  };
 }
