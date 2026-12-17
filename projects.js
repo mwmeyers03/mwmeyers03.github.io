@@ -4,13 +4,13 @@ const projects=[
 {
  id:'mixer',title:'Mister Mixer',date:'2024–25',type:'UCF · Senior design',categories:['Hardware','DSP'],tags:['KiCad','STM32H755','Audio'],
  summary:'I led the board layout as our team separated preamps from converters to address crosstalk. Our mixer averaged 10.76 ms of latency across ten trials.',
- intro:'Our five-person team built a digital mixer with eight channels, touchscreen controls and automatic mixing. I led the hardware work, including PCB layout and the power, converter and amplifier schematics. I also contributed to DSP.',
+ intro:'Our five-person team built a digital mixer with eight channels and touchscreen controls. The team also developed an automatic mixing model separately. I led the hardware work, including PCB layout and the power, converter and amplifier schematics. I also contributed to DSP.',
  subtitle:'Why we separated the boards',
  detail:'Crosstalk on the first mixed-signal board pushed us to separate the analog preamps from the converters and connect them with a shielded ribbon cable. We redesigned the 36 V phantom supply twice to address ripple. Removing redundant capacitance stopped an oscillation after the DAC.',
  credit:'Joshua Yu led preamp and MCU schematic design, integration and DSP effects. Kevin Kurian worked on automixing, Juni Yeom on the UI and Srinilai Kankipati on communications.',
  stats:[['4 × 4 layers','Custom boards'],['10.76 ms','Mean latency'],['49.54 dB','Mean reported SNR']],
  media:[['160-0.jpg','The assembled mixer on the bench · UCF Group 14, Fig. 8.9'],['167-0.png','Trial 2 · 10.7064 ms between scope channels'],['155-0.png','Power supply routing'],['156-0.png','Analog front-end routing'],['157-0.png','ADC and DAC routing'],['159-0.png','STM32 controller routing'],['127-0.png','Design-stage system schematic'],['162-0.jpg','SSM2019 preamp bench setup'],['162-1.jpg','Preamp output on the oscilloscope'],['165-0.png','Idle noise measurement'],['165-1.png','1 kHz output measurement']],
- links:[['Hardware & tests · PDF','mixer-hardware.pdf'],['Demo video','https://www.youtube.com/watch?v=grOtNZUvr7Y'],['Full report',ucf+'assets/finalFinalDocument-BVp5Kkur.pdf'],['Team repo',gh+'joshieyu/DigitalAudioMixer'],['Trial data','mixer-bench.csv'],['SNR audit','mixer-audit.csv']]
+ links:[['Play mixer','./mixer/index.html'],['Enclosure CAD','./cad/index.html'],['Hardware & tests · PDF','mixer-hardware.pdf'],['Demo video','https://www.youtube.com/watch?v=grOtNZUvr7Y'],['Full report',ucf+'assets/finalFinalDocument-BVp5Kkur.pdf'],['Team repo',gh+'joshieyu/DigitalAudioMixer'],['Trial data','mixer-bench.csv'],['SNR audit','mixer-audit.csv']]
 },
 {
  id:'room',title:'Neural Room Acoustics',date:'2026',type:'UCF · EEL 6812',categories:['AI & Vision','DSP'],tags:['PyTorch','LSTM','Audio DSP'],

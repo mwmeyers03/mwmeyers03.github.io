@@ -1,0 +1,183 @@
+function startDesk(view,selectRoute,isAudio){
+ const $=id=>document.getElementById(id);
+ const {voices,blank,stems,graph,period}=MixerAudio;
+ const states=voices.map((_,i)=>blank(i)),files=Array(8).fill(null),names=voices.slice(),loads=Array(8).fill(0);
+ let ctx,demo,engine,index=0,active=false,busy=false,chosen=0;
+ const db=n=>n<=-60?'−∞ dB':(n>0?'+':'')+String(n).replace('-','−')+' dB';
+ const mark=(b,x)=>b.setAttribute('aria-pressed',String(x));
+ const alertText=msg=>{$('alert').textContent=msg;$('alert').hidden=!msg};
+ const settings=[
+   ['db','Fader',-60,6,db],['pan','Pan',-100,100,n=>n?(n<0?'L ':'R ')+Math.abs(n):'Center'],
+   ['low','Bass',-15,15,db],['mid','Mid',-15,15,db],['high','Treble',-15,15,db],
+   ['comp','Comp',0,100,n=>n+'%'],['echo','Echo',0,75,n=>n+'%']
+ ];
+ const rows=settings.map(([key,label,min,max,fmt])=>{
+   const row=document.createElement('label');row.htmlFor='fx-'+key;
+   row.innerHTML=label+'<input type="range" id="fx-'+key+'" min="'+min+'" max="'+max+'"><output for="fx-'+key+'"></output>';
+   const input=row.querySelector('input');
+   input.oninput=()=>{states[index][key]=Number(input.value);refresh(key==='pan')};
+   input.ondblclick=()=>{states[index][key]=0;refresh(key==='pan')};
+   $('sliders').append(row);return {input,key,fmt}
+ });
+ function select(i){
+   index=i;refresh(true);
+ }
+ function toggle(i,k){
+   states[i][k]=!states[i][k];select(i);
+ }
+ const strips=voices.map((name,i)=>{
+   const div=document.createElement('div'),small=document.createElement('button');
+   div.className='strip';
+   div.innerHTML='<button class="pick"><span>0'+(i+1)+'</span> <strong></strong></button><div class="track"><i></i><input type="range" min="-60" max="6" aria-label="Channel '+(i+1)+' fader"></div><output></output><div class="ms"><button aria-label="Mute channel '+(i+1)+'">M</button><button aria-label="Solo channel '+(i+1)+'">S</button></div>';
+   small.innerHTML='<span></span><i></i>';
+   $('strips').append(div);document.querySelector('.channels-mobile').append(small);
+   const [pick,mute,solo]=div.querySelectorAll('button'),fader=div.querySelector('input');
+   small.onclick=pick.onclick=()=>select(i);
+   mute.onclick=()=>toggle(i,'mute');solo.onclick=()=>toggle(i,'solo');
+   fader.oninput=()=>{states[i].db=+fader.value;select(i)};
+   fader.ondblclick=()=>{states[i].db=0;select(i)};
+   return {div,small,pick,mute,solo,fader,out:div.querySelector('output'),label:div.querySelector('strong'),compact:small.firstChild,meters:[div.querySelector('i'),small.lastChild]};
+ });
+ const buffers=()=>demo.map((b,i)=>files[i]||b);
+ const master=()=>+$('master').value;
+ let shown='';
+ function refresh(route=false){
+   const s=states[index],soloed=states.some(t=>t.solo);
+   if(route){
+     const key=index+':'+(s.pan>0);
+     if(key!==shown||!isAudio()){shown=key;selectRoute(index,s.pan>0)}
+   }
+   $('track-title').textContent='0'+(index+1)+' / '+names[index];
+   $('track-title').title=names[index];
+   $('monitor').textContent='CH 0'+(index+1)+'  →  '+(s.pan>0?'R':'L')+' LINE'+(s.mute||soloed&&!s.solo||s.db<=-60?' · SILENT':'');
+   $('original').hidden=!files[index];
+   const count=files.filter(Boolean).length;
+   $('source-info').textContent=count?count+' local · '+(8-count)+' demo tracks':'Original loop · 100 BPM';
+   mark($('mute'),s.mute);mark($('solo'),s.solo);
+   for(const {input,key,fmt} of rows){
+     input.value=s[key];input.nextElementSibling.textContent=fmt(s[key]);input.setAttribute('aria-valuetext',fmt(s[key]));
+   }
+   $('master-value').textContent=db(master());
+   strips.forEach(({div,small,pick,mute,solo,fader,out,label,compact},i)=>{
+     const t=states[i];
+     div.classList.toggle('selected',index===i);div.classList.toggle('off',t.mute||soloed&&!t.solo);
+     mark(small,index===i);mark(pick,index===i);mark(mute,t.mute);mark(solo,t.solo);
+     fader.value=t.db;fader.setAttribute('aria-valuetext',db(t.db));out.textContent=db(t.db);
+     label.textContent=names[i];compact.textContent=(t.mute?'M ':t.solo?'S ':'')+(i+1)+' '+names[i];
+   });
+   engine?.update(master());
+ }
+ function init(){
+   if(!ctx){
+     ctx=new AudioContext();demo=stems(ctx);
+     ctx.onstatechange=status;
+   }
+ }
+ function rebuild(){
+   if(engine){
+     for(const c of engine.channels){c.source.stop();c.feedback.disconnect()}
+     engine.limiter.disconnect();
+   }
+   engine=graph(ctx,buffers(),states,master(),ctx.currentTime+.035);
+ }
+ function status(){
+   active=ctx?.state==='running'&&!!engine;
+   $('listen').textContent=active?'Ⅱ Pause':'▶ Play mix';mark($('listen'),!!active);
+ }
+ $('listen').onclick=async()=>{
+   if(busy)return;busy=true;alertText('');
+   try{
+     init();
+     if(active)await ctx.suspend();
+     else{if(!engine)rebuild();await ctx.resume()}
+     status();
+   }catch(e){alertText('Audio could not start. Check your browser’s sound permissions.')}
+   finally{busy=false}
+ };
+ $('restart').onclick=()=>{if(engine)rebuild();$('clock').textContent='0:00'};
+ $('master').oninput=()=>refresh();
+ $('mute').onclick=()=>toggle(index,'mute');$('solo').onclick=()=>toggle(index,'solo');
+ $('zero').onclick=()=>{states[index]=blank(index);refresh(true)};
+ $('reset-mix').onclick=()=>{voices.forEach((_,i)=>states[i]=blank(i));$('master').value=-8;refresh(true)};
+ $('clear-solos').onclick=()=>{states.forEach(s=>s.solo=false);refresh()};
+ function replace(i,buffer,name){
+   files[i]=buffer;names[i]=name;
+   if(engine)engine.assign(i,buffer||demo[i],ctx.currentTime+.01);
+   refresh()
+ }
+ $('load').onclick=()=>{chosen=index;$('file').click()};
+ $('file').onchange=async e=>{
+   const f=e.target.files[0],i=chosen;if(!f)return;
+   e.target.value='';const ticket=++loads[i];alertText('Decoding channel '+(i+1)+'…');
+   try{
+     init();
+     const b=await ctx.decodeAudioData(await f.arrayBuffer());
+     if(ticket!==loads[i])return;
+     replace(i,b,f.name.replace(/\.[^.]+$/,''));
+     alertText('');
+   }catch{if(ticket===loads[i])alertText('Could not decode that recording. Try a WAV or MP3 file.')}
+ };
+ $('original').onclick=()=>{loads[index]++;replace(index,null,voices[index]);alertText('')};
+ $('bounce').onclick=async()=>{
+   const b=$('bounce');b.disabled=true;b.textContent='Rendering…';
+   try{
+     init();const offline=new OfflineAudioContext(2,Math.round(48000*period),48000);
+     graph(offline,buffers(),states,master(),0);
+     const mix=await offline.startRendering();
+     const url=URL.createObjectURL(wav(mix)),a=document.createElement('a');
+     a.download='mister-mixer.wav';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   }catch{alertText('Render failed. Try closing other audio tabs before exporting.')}
+   finally{b.disabled=false;b.textContent='Save loop WAV'}
+ };
+ function wav(buffer){
+   const size=4*buffer.length,data=new DataView(new ArrayBuffer(44+size));
+   const tag=(at,t)=>[...t].forEach((s,i)=>data.setUint8(at+i,s.charCodeAt(0)));
+   const word=(i,x)=>data.setUint16(i,x,true),int=(i,x)=>data.setUint32(i,x,true);
+   tag(0,'RIFF');int(4,36+size);tag(8,'WAVEfmt ');int(16,16);word(20,1);word(22,2);
+   int(24,buffer.sampleRate);int(28,4*buffer.sampleRate);word(32,4);word(34,16);tag(36,'data');int(40,size);
+   for(const i of [0,1])buffer.getChannelData(i).forEach((x,j)=>data.setInt16(44+4*j+2*i,32767*Math.min(1,Math.max(-1,x)),true));
+   return new Blob([data.buffer],{type:'audio/wav'})
+ }
+ const bars=document.querySelectorAll('.stereo-bars i'),wave=$('wave'),pen=wave.getContext('2d');
+ wave.width=640;wave.height=98;
+ function graphLine(data,y,color){
+   pen.strokeStyle=color;pen.lineWidth=2;pen.beginPath();
+   for(let i=0;i<640;i++)pen.lineTo(i,y-(data?.[i*2]||0)*34);
+   pen.stroke();
+ }
+ function level(m,x){m.style.setProperty('--v',Math.max(0,Math.min(1,1+Math.log10(x||.00001)/2.5)))}
+ let prev=-100,wasRunning=true;
+ function tick(time){
+   requestAnimationFrame(tick);
+   if(time-prev<32||!active&&!wasRunning)return;
+   prev=time;wasRunning=active;
+   const sec=active?Math.max(0,Math.floor(ctx.currentTime-engine.when)):0;
+   if(active)$('clock').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+   const bus=engine?.channels[index];
+   let post=0;
+   strips.forEach((s,i)=>{
+     const peak=active?engine.channels[i].post.read():0;
+     if(i===index)post=peak;s.meters.forEach(m=>level(m,peak))
+   });
+   bars.forEach((m,i)=>level(m,active?engine.sides[i].read():0));
+   if(!document.body.classList.contains('live'))return;
+   const pre=active?bus.pre.read():0;
+   pen.clearRect(0,0,640,98);
+   graphLine(active?bus.pre.data:null,24,'#b8a2ff');graphLine(active?bus.post.data:null,73,'#62f4da');
+   if(active)view.paint((time%2300)/2300,{pre,post,output:post*(master()<=-60?0:10**(master()/20))});
+   else view.paint(0);
+ }
+ $('desk-toggle').onclick=()=>{
+   document.body.classList.add('live');mark($('desk-toggle'),true);mark($('path-toggle'),false);
+   const ch=+$('channel').value-1;shown='';select(ch);wasRunning=true;
+ };
+ $('path-toggle').onclick=()=>{
+   document.body.classList.remove('live');mark($('desk-toggle'),false);mark($('path-toggle'),true);
+   view.paint(0);
+ };
+ $('terminals').addEventListener('click',e=>{if(e.target.closest('button'))$('path-toggle').click()},true);
+ if(location.hash.includes('view=trace')||location.hash.includes('step=')||!isAudio()||$('output').value!=='left')$('path-toggle').click();
+ index=+$('channel').value-1;refresh(document.body.classList.contains('live'));
+ window.addEventListener('pagehide',()=>{if(active)ctx.suspend().then(status)});
+ requestAnimationFrame(tick);
+}

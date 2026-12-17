@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mechanical CAD · Michael Meyers</title>
+<meta name="description" content="Explore two SolidWorks fin profiles and five Fusion panel revisions, then compare mechanical mounting patterns to the mixer PCB layouts.">
+<link rel="canonical" href="https://mwmeyers03.github.io/cad/">
+<link rel="stylesheet" href="../mixer/mixer.css"><link rel="stylesheet" href="cad.css"><link rel="icon" href="../assets/mm.svg">
+<script defer src="../three.min.js"></script><script defer src="../pcb-data.js"></script><script defer src="../board-model.js"></script>
+<script defer src="profiles.js"></script><script defer src="viewer.js"></script>
+</head>
+<body>
+<header><a href="../index.html"><img width="52" src="../assets/mm.svg" alt="Michael Meyers"> <span>Portfolio</span></a><nav><a href="../mixer/index.html">Play mixer ↗</a><a href="#method">Design notes</a></nav></header>
+<main>
+<div class="title"><div><div class="eyebrow">Mechanical design / 2022–25</div><h1>From sketch to assembly</h1></div>
+<p>Fit the mixer boards to their acrylic mounting plate, or compare two SolidWorks fin profiles that share a six-inch mounting tab.</p></div>
+<section class="console">
+<div class="topline"><div class="modes"><button id="panel-tab">Mixer enclosure</button><button id="fin-tab">Fin profiles</button></div>
+<div class="tools"><button id="model">3D</button><button id="drawing">Drawing</button><button id="home">Reset view</button></div></div>
+<div class="stage">
+<div class="figure">
+<div id="viewport">
+<canvas id="scene" aria-label="Mechanical model. Drag or use arrow keys to rotate." tabindex="0"></canvas>
+<svg id="plan" role="img" aria-label="Dimensioned profile in millimetres" hidden></svg>
+<div id="corner"></div>
+<div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
+</div>
+<div id="hint"></div>
+</div>
+<aside>
+<div class="eyebrow" id="type"></div><h3 id="part"></h3>
+<label for="rev">Design revision</label><select id="rev"></select>
+<div id="dims"></div>
+<label id="spread">Panel separation <output id="distance"></output><input type="range" min="42" max="160" value="96" id="separation"></label>
+<button id="compare"></button>
+<p id="comment"></p>
+<div class="units"><button id="mm">Millimetres</button><button id="inch">Inches</button></div>
+</aside></div>
+</section>
+<section id="method">
+<article><div class="eyebrow">01 · Fusion / KiCad</div><h2>Where the boards meet the case</h2>
+<p>Our UCF team built Mister Mixer with two acrylic levels and threaded supports. I led PCB layout. Here I compared five Fusion profiles with the hole coordinates in the team’s KiCad boards.</p>
+<p>The base changed between revisions 7 and 8. The rectangular hole pattern at the right moved 5 mm right and the power board pattern moved 5 mm down. Revision 9 adds three 6.35 mm holes. The top and base share those centers and a fourth, smaller one.</p>
+<p>The power mount pattern matches the PCB’s 54.4 × 35 mm spacing. The analog board has small offsets from the rectangular pattern. With the two centroids aligned, the largest center mismatch is <strong id="error"></strong>. Hole position alone cannot establish fit after fabrication.</p>
+<a href="../mixer/index.html#build">See the assembled hardware ↗</a></article>
+<article><div class="eyebrow">02 · SolidWorks / DXF</div><h2>Keeping the mounting tab</h2>
+<p>I exported two fin profiles a month apart. The August drawing has thirteen straight edges. The September revision has eight. The mounting tab stayed six inches wide while the area of the complete silhouette fell by <strong id="reduction"></strong>.</p>
+<p>I also compared the four outer vertices of the September drawing with my saved OpenRocket profile. After aligning the leading root point and converting both files to millimetres, the largest difference is <strong id="delta"></strong>. This comparison checks how closely the simulation geometry follows the drawing.</p>
+<button class="link" id="see-fin">Compare both outlines →</button></article>
+</section>
+<details><summary>What comes from CAD and what is reconstructed?</summary>
+<p>The viewer uses circular and rectangular boundaries from five saved Fusion profiles and line endpoints from two inch-based DXF exports. All dimensions reference the selected file. The Fusion profiles measure 440 × 207 mm. The final report describes a larger assembly, roughly 20 × 14 inches. These snapshots document an earlier design state.</p>
+<p>The 3D view adds illustrative posts, finishes and 3 mm sheet thickness. The September fin uses the 5.207 mm thickness in the companion model. The August view uses that same thickness for comparison. Only the analog and power boards are overlaid because their mounting patterns are identifiable. The two remaining boards appear in the <a href="../mixer/index.html">four-board mixer</a>. Area uses the polygon shoelace formula including the tab.</p>
+</details>
+<footer><a href="../index.html">← Portfolio</a><a href="../coursework/index.html">Coursework →</a></footer>
+</main></body></html>

@@ -8,20 +8,29 @@
 <link rel="canonical" href="https://mwmeyers03.github.io/mixer/">
 <link rel="icon" href="../assets/mm.svg">
 <link rel="stylesheet" href="mixer.css">
+<link rel="stylesheet" href="desk.css">
 <script defer src="../three.min.js"></script>
 <script defer src="../pcb-data.js"></script>
 <script defer src="../board-model.js"></script>
 <script defer src="routes.js"></script>
 <script defer src="assembly.js"></script>
+<script defer src="audio.js"></script>
+<script defer src="desk.js"></script>
 <script defer src="controller.js"></script>
 </head>
-<body>
+<body class="live">
 <header><a href="../index.html"><img src="../assets/mm.svg" width="53" alt="Michael Meyers"> <span>Portfolio</span></a>
-<nav><a href="../index.html#project-mixer">Project</a><a href="../notes/mixer.html">Bench tests</a><a href="#build">Build ↘</a></nav></header>
+<nav><a href="../index.html#project-mixer">Project</a><a href="../notes/mixer.html">Bench tests</a><a href="../cad/index.html">CAD ↗</a></nav></header>
 <main>
 <div class="title"><div><div class="eyebrow">UCF · Senior design · Group 14</div><h1>Mister Mixer</h1></div>
-<p>I led PCB layout for this eight-channel mixer. Pick an input and follow the signal through the hardware we built.</p></div>
+<p>Play eight tracks through a browser model of our mixer. Select a channel to follow its signal across the boards I laid out. Solo it to hear your edits in isolation.</p></div>
 <section class="console" aria-label="Mixer assembly">
+<div class="deskbar">
+ <div class="transport-group"><button id="listen">▶ Play mix</button><button id="restart" title="Return to the start" aria-label="Return to the start">↺</button><span id="clock">0:00</span></div>
+ <div class="master"><label for="master">Master</label><input type="range" id="master" min="-60" max="0" value="-8" step="1"><output id="master-value" for="master">−8 dB</output><div class="stereo-bars" aria-label="Stereo output level"><i></i><i></i></div></div>
+ <div class="modes"><button id="desk-toggle" aria-pressed="true">Live mix</button><button id="path-toggle" aria-pressed="false">Pin trace</button></div>
+</div>
+<div role="status" id="alert" hidden></div>
 <div class="topline">
 <div class="modes" role="group" aria-label="Layout"><button id="spread" aria-pressed="true">Spread out</button><button id="stack" aria-pressed="false">Stacked</button></div>
 <div class="tools"><button id="top">Top view</button><button id="names" aria-pressed="true">Labels</button><button id="signal" aria-pressed="true">Path</button><button id="reset">Reset view</button></div>
@@ -31,11 +40,19 @@
 <div id="viewport"><canvas id="mixer" tabindex="0" aria-label="Four mixer boards. Rotate by dragging or using the arrow keys. Shift and drag to pan."></canvas>
 <canvas aria-hidden="true" id="overlay"></canvas>
 <div id="loader">Assembling four layouts…</div>
+<span id="monitor"></span>
 <div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
 </div>
 <div class="key"><span>Analog</span><span>Digital</span><span>Supply</span><span>Functional link</span></div>
 </div>
-<aside>
+<aside id="editor">
+  <div class="strip-title"><h3 id="track-title"></h3><button id="load">Load audio</button><input hidden id="file" type="file" accept="audio/*"></div>
+  <div class="channels-mobile"></div>
+  <div id="wavebox"><canvas id="wave" aria-label="Selected input and post-fader waveforms"></canvas><span>IN &nbsp; <b>POST</b></span></div>
+  <div id="sliders"></div>
+  <div class="tap-row"><button id="mute">Mute</button><button id="solo">Solo</button><button id="zero">Reset strip</button><button id="original" hidden>Use demo</button></div>
+</aside>
+<aside id="trace-editor">
 <div class="eyebrow">Signal path</div>
 <div class="modes" id="routes" role="group" aria-label="Route"><button data-mode="audio" aria-pressed="true">Audio</button><button data-mode="power" aria-pressed="false">Preamp rail</button><button data-mode="phantom" aria-pressed="false">Phantom</button></div>
 <div class="selectors"><label>Input<select id="channel"></select></label><label>Destination<select id="output">
@@ -46,9 +63,15 @@
 <div class="secondary"><button id="fit">Focus stage</button><button id="all">Full path</button><button id="share">Copy link</button></div>
 </aside>
 </div>
+<div id="strips" aria-label="Channel strips"></div>
 <div id="steps" role="group" aria-label="Trace stages"></div>
 </section>
+<div class="deskfoot"><span id="source-info">Original loop · 100 BPM</span><button id="clear-solos">Clear solos</button><button id="reset-mix">Reset mix</button><button id="bounce">Save loop WAV</button></div>
 <p class="help" id="help">Drag to rotate · Shift + drag to pan · Scroll to zoom · Choose a stage to inspect its pins</p>
+<details class="about-audio"><summary>How to mix and read the signal</summary>
+<p>Play the original four-bar loop or load a local recording into any channel. Audio stays on your device. Each file folds to mono and loops at its own length from the same start time. Load synchronized stems of equal length to keep a multitrack session in time. Large files use more browser memory.</p>
+<p>Select a strip to follow its copper. Mint is analog and violet is digital. Brightness follows the live input and post-fader levels. Panning selects the illustrated left or right return. Both sides play in stereo. The moving lights show direction at a readable speed. Choose Pin trace for a step-by-step explanation or a power rail.</p>
+<p>The browser uses three EQ bands at 160 Hz, 1.1 kHz and 5 kHz, a dotted-eighth echo, 4:1 compression, an equal-power pan and a master compressor. This demonstration uses Web Audio. It does not run the STM32 firmware or measure hardware latency. The WAV export renders the first four bars at 48 kHz with your current settings. Reset mix keeps your files.</p></details>
 <section id="connections">
 <div class="eyebrow">From the layout</div><h2>Pin by pin</h2>
 <p>Solid traces follow board tracks or connector links. Dashes show a component function or inferred power wiring. Select any pin pair to focus its stage. The moving marker indicates direction, with time slowed for clarity.</p>
@@ -64,7 +87,7 @@
 <details><summary>What the design files leave open</summary>
 <p>The J11 and J1 ribbon pin names agree on all 20 positions. The digital paths follow J13 and J4 by matching data pin numbers. The separate power and control headers disagree at pin 3 (J14 reads 3.3V_2 and DSP J1 reads 5V). The model leaves this connection unresolved. No jumper geometry here is a wiring instruction.</p>
 <p>The path finder joins same-net copper where track ends overlap, includes vias and pad contacts and follows a short route between terminals. It omits parallel branches unless highlighted separately. Confirm continuity and timing separately on the hardware.</p></details>
-<p><a href="../assets/evidence/mixer-hardware.pdf">Hardware report ↗</a> · <a href="https://github.com/joshieyu/DigitalAudioMixer/tree/216d16900177022cc69e2584ac604e2f6f6fe3e2">KiCad files ↗</a></p>
+<p><a href="../cad/index.html">Explore the acrylic panels ↗</a> · <a href="../assets/evidence/mixer-hardware.pdf">Hardware report ↗</a> · <a href="https://github.com/joshieyu/DigitalAudioMixer/tree/216d16900177022cc69e2584ac604e2f6f6fe3e2">KiCad files ↗</a></p>
 </div></section>
 <footer><a href="../index.html">← Michael Meyers</a><a href="../index.html#board-analog">Inspect individual boards →</a></footer>
 </main>

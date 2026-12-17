@@ -167,7 +167,7 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
    projected=paths.map(chains=>chains.map(chain=>chain.map(seg=>({...seg,points:seg.pts.map(project)}))));
    paint(0);
  }
- function paint(progress){
+ function paint(progress,audio){
    if(!ctx)return;
    ctx.clearRect(0,0,width,height);
    const lines=[];
@@ -182,11 +182,12 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
      projected.forEach((chains,i)=>chains.forEach((chain,j)=>chain.forEach(seg=>{
        const bright=active.includes(i),c=color(seg,i),pt=seg.points;
        const dash=['device','zone','rail'].includes(seg.kind)?[3,4]:[];
-       ctx.globalAlpha=bright?1:.32;
+       const level=audio?Math.min(1,Math.sqrt(i<5?audio.pre:i<7?audio.post:audio.output)*1.7):1;
+       ctx.globalAlpha=bright?.31+.69*level:.32;
        if(bright)stroke(pt,'#04121bcc',5,dash);
        stroke(pt,c,bright?(width>500?2.6:2):1.1,dash);
        if(bright&&!j)for(let k=1;k<pt.length;k++){
-         const a=pt[k-1],b=pt[k],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d)lines.push({a,b,d,c});
+         const a=pt[k-1],b=pt[k],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d)lines.push({a,b,d,c,level});
        }
      })));
      ctx.globalAlpha=1;ctx.setLineDash([]);
@@ -195,14 +196,22 @@ function mixerAssembly(canvas,overlay,renderer,compact=false){
      };
      if(lines.length){
        dot(lines[0].a,lines[0].c,4.7);dot(lines.at(-1).b,lines.at(-1).c,4.7);
-       let pos=lines.reduce((s,l)=>s+l.d,0)*progress;
-       for(const {a,b,c,d} of lines){
-         if(pos<=d){
-           ctx.shadowColor=c;ctx.shadowBlur=12;
-           dot(a.map((v,i)=>v+(b[i]-v)*pos/d),'white',5);
-           ctx.shadowBlur=0;break;
+       const length=lines.reduce((s,l)=>s+l.d,0);
+       const count=audio?9:1;
+       const motion=audio&&matchMedia('(prefers-reduced-motion:reduce)').matches?0:progress;
+       for(let j=0;j<count;j++){
+         let pos=length*((motion+j/count)%(audio?1:2));
+         for(const {a,b,c,d,level} of lines){
+           if(pos<=d){
+             if(level>.035){
+               ctx.shadowColor=c;ctx.shadowBlur=12;
+               dot(a.map((v,i)=>v+(b[i]-v)*pos/d),'white',audio?1.4+level*3:5);
+               ctx.shadowBlur=0;
+             }
+             break;
+           }
+           pos-=d;
          }
-         pos-=d;
        }
      }
    }

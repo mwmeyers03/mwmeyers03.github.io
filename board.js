@@ -97,7 +97,7 @@ function showSystem(){
  for(const b of document.querySelectorAll('[data-layout]'))b.setAttribute('aria-pressed',b.dataset.layout===id);
  hint.textContent=flat?'Mister Mixer · All four boards':'Mister Mixer · Drag to rotate';
  canvas.setAttribute('aria-label','Mister Mixer with all four boards connected. Drag or use arrow keys to rotate.');
- $('#inspect').innerHTML=icon('wave')+'Trace mixer';
+ $('#inspect').innerHTML=icon('wave')+'Play mixer';
  try{
    const system=mixerAssembly(flat?flatCanvas():canvas,null,flat?null:renderer,true);
    release=system.dispose;

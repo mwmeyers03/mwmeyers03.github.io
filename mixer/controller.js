@@ -64,8 +64,8 @@ function choose(n){
  if(zoomed)view.centerStage();
  progress=0;origin=performance.now();updateURL();
 }
-function rebuild(initial=-1){
- stop();reset();
+function rebuild(initial=-1,preserve=false){
+ stop();if(!preserve)reset();else zoomed=false;
  if(!on($('signal')))$('signal').click();
  for(const option of channel.options)option.disabled=mode==='phantom'&&+option.value>4;
  if(mode==='phantom'&&+channel.value>4)channel.value='1';
@@ -146,7 +146,7 @@ canvas.onkeydown=e=>{
  render();
 };
 $('share').onclick=async()=>{
- const address='https://mwmeyers03.github.io/mixer/'+location.hash;
+ const address='https://mwmeyers03.github.io/mixer/'+location.hash+'&view=trace';
  try{await navigator.clipboard.writeText(address);$('share').textContent='Copied';setTimeout(()=>$('share').textContent='Copy link',1600)}
  catch{prompt('Link to this configuration',address)}
 };
@@ -154,4 +154,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)st
 new ResizeObserver(render).observe(el);
 rebuild(Number(opts.get('step'))-1);
 if(opts.get('layout')==='stack')layout(true);
+startDesk(view,(i,right)=>{
+  mode='audio';channel.value=i+1;output.value=right?'right':'left';
+  rebuild(-1,true);
+},()=>mode==='audio');
 })();

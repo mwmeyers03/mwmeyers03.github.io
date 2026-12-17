@@ -83,12 +83,43 @@ assert.equal(Object.keys(pins).length,20);
 assert.deepEqual(pins,ribbon('adc','J1'));
 for(const [path,ids] of Object.entries({
     coursework:['vision','radio','analog','mips','embedded','logic','learning','saw','field'],
-    rf:['waveguide','link','method'],mixer:['build','connections']
+    rf:['waveguide','link','method'],mixer:['build','connections','listen','strips','bounce'],cad:['panel-tab','fin-tab','method']
 })){
     const html=read(path+'/index.html');
     assert(read('index.html').includes('href="'+path+'/index.html"'));
     for(const id of ids)assert(html.includes('id="'+id+'"'),path+' missing #'+id);
 }
+const cad=load('cad/profiles.js','profiles');
+for(const [key,h,w] of [['b7',12,0],['b8',12,0],['b9',15,0],['t2',1,4],['t3',10,4]]){
+    const {holes,windows}=cad[key];
+    assert.equal(holes.length,h);assert.equal(windows.length,w);
+    for(const [x,y,r] of holes)assert(x>r&&y>r&&x+r<440&&y+r<207);
+    for(const [x,y,a,b] of windows)assert(x>0&&y>0&&x+a<440&&y+b<207);
+}
+assert.equal(cad.t3.holes.filter(h=>cad.b9.holes.some(p=>h.join()===p.join())).length,4);
+function outlineArea(points){
+    return Math.abs(points.reduce((sum,[x,y],i)=>{
+        const [a,b]=points[(i+1)%points.length];return sum+x*b-y*a;
+    },0)/2);
+}
+assert.equal((100*(1-outlineArea(cad.sep)/outlineArea(cad.aug))).toFixed(1),'49.4');
+for(const f of [cad.aug,cad.sep]){
+    const tab=f.filter(([,y])=>y===0);
+    assert.equal(Math.abs(tab[0][0]-tab[1][0]),152.4);
+}
+const audio=load('mixer/audio.js','MixerAudio');
+const demo=audio.stems({createBuffer(n,length,rate){
+    assert.equal(n,1);assert.equal(length/rate,audio.period);
+    const data=new Float32Array(length);
+    return {getChannelData:()=>data};
+}});
+assert.equal(demo.length,8);
+for(const buffer of demo){
+    const data=buffer.getChannelData(0);
+    const peak=data.reduce((p,x)=>Math.max(p,Math.abs(x)),0);
+    assert(Math.abs(peak-.54)<.00001);
+}
+console.log('Five CAD panels, two fin profiles and eight audio buffers verified.');
 const phases=load('rf/residuals.js','residuals');
 const cutoff=require('../rf/model.js').guide(23).fc;
 assert.equal(phases.length,34);
@@ -102,7 +133,7 @@ assert.equal(csv.length,rows.length);
 csv.forEach((line,i)=>assert.deepEqual([0,1,2,4,6,11].map(k=>Number(line.split(',')[k])),Array.from(rows[i])));
 console.log(assets.size,'local paths,',projects.length,'projects,',titles.length,'notes,',papers.length,'PDFs, six board layouts, 20 ribbon pins and 60 timing cases verified.');
 if (process.argv.includes('--live')){
-    const queue=[...new Set([...assets,...[...files].filter(path=>/^(?:assets|notes|acoustic-lens|lab|projects|mixer|rf|coursework)\/.+\.[a-z0-9]+$/i.test(path))])];
+    const queue=[...new Set([...assets,...[...files].filter(path=>/^(?:assets|notes|acoustic-lens|lab|projects|mixer|rf|coursework|cad)\/.+\.[a-z0-9]+$/i.test(path))])];
     const count=queue.length;
     const normalize=s=>s.replaceAll('\r','');
     async function verify(file) {
